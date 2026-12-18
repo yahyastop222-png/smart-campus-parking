@@ -13,6 +13,8 @@ Mohammed Waleed Mohammed
 
 ![The gate screen after a registered vehicle is recognised](docs/screenshots/gate-access-granted.png)
 
+**Preparing for the discussion?** Read the study slides: [docs/study_deck.pdf](docs/study_deck.pdf).
+
 ## Contents
 
 1. [Start it with a double-click](#start-it-with-a-double-click)
@@ -296,6 +298,7 @@ rounds), never as text.
 | [docs/manual_testing.md](docs/manual_testing.md) | Manual test cases with results |
 | [docs/demo_script.md](docs/demo_script.md) | A ten-minute demonstration, step by step |
 | [docs/discussion_guide.md](docs/discussion_guide.md) | Study notes for the discussion: MVC, OOP, SOLID, patterns, likely questions |
+| [docs/study_deck.pdf](docs/study_deck.pdf) | 24 study slides for the discussion: what to say and which file proves it, practice questions, how to run the demo |
 | [docs/github_setup.md](docs/github_setup.md) | Putting the project on GitHub and sharing the work between four people |
 | [docs/project-history/decisions_log.md](docs/project-history/decisions_log.md) | Who decided what and when, verification done, next steps |
 | [docs/course-material/](docs/course-material/) | Phase 1 and Phase 2 documents and the ten diagram sources |
