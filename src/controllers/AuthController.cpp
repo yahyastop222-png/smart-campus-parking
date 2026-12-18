@@ -7,6 +7,7 @@ namespace scp {
 
 void AuthController::registerRoutes(http::Router& router) {
     router.get("/", [this](http::RequestContext& c) { return home(c); });
+    router.get("/welcome/lots", [this](http::RequestContext& c) { return welcomeLots(c); });
     router.get("/login", [this](http::RequestContext& c) { return showLogin(c); });
     router.post("/login", [this](http::RequestContext& c) { return login(c); });
     router.post("/logout", [this](http::RequestContext& c) { return logout(c); });
@@ -19,8 +20,34 @@ void AuthController::registerRoutes(http::Router& router) {
 }
 
 http::Response AuthController::home(http::RequestContext& context) {
-    // POLYMORPHISM: each kind of user knows its own start page.
-    return http::Response::redirect(context.user != nullptr ? context.user->homePath() : "/login");
+    if (context.user != nullptr) {
+        // POLYMORPHISM: each kind of user knows its own start page.
+        return http::Response::redirect(context.user->homePath());
+    }
+    // Nobody is signed in: the welcome page. Every figure on it is read from
+    // the model, so it always shows the prices and limits that are in force.
+    const TimePoint now = app_.clock().now();
+    const FeeSchedule fees = app_.admin().feeSchedule();
+    views::LandingModel model;
+    model.lots = app_.parking().availability();
+    for (const PermitPlan plan : {PermitPlan::Weekly, PermitPlan::Monthly, PermitPlan::Annual}) {
+        model.permitPrices.emplace_back(plan, fees.permitPrice(ZoneType::Student, plan, now));
+    }
+    model.visitorHourlyRate = fees.visitorHourlyRate(now);
+    model.fines = app_.violations().rules();
+    model.visitorGraceMinutes = app_.config().visitorGraceMinutes;
+    model.spotHoldMinutes = app_.config().spotReservationMinutes;
+    model.maxVehicles = app_.config().maxVehiclesPerAccount;
+    model.fineDueDays = app_.config().fineDueDays;
+    model.appealWindowDays = app_.config().appealWindowDays;
+    model.gateDecisionLimitMs = app_.config().gateDecisionLimitMs;
+    model.occupancyUpdateLimitMs = app_.config().occupancyUpdateLimitMs;
+    return http::Response::html(views::landingPage(model));
+}
+
+http::Response AuthController::welcomeLots(http::RequestContext&) {
+    // Polled by the welcome page, like the parking map (NFR1).
+    return http::Response::html(views::landingLotsFragment(app_.parking().availability()));
 }
 
 http::Response AuthController::showLogin(http::RequestContext& context) {

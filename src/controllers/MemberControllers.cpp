@@ -54,12 +54,49 @@ void VehicleController::registerRoutes(http::Router& router) {
     router.post("/member/vehicles", [this](http::RequestContext& c) { return registerVehicle(c); });
     router.post(R"(/member/vehicles/([A-Za-z0-9]+)/update)", [this](http::RequestContext& c) { return update(c); });
     router.post(R"(/member/vehicles/([A-Za-z0-9]+)/remove)", [this](http::RequestContext& c) { return remove(c); });
+    router.get(R"(/member/vehicles/([A-Za-z0-9]+)/find)", [this](http::RequestContext& c) { return find(c); });
 }
+
+namespace {
+
+/// One vehicle with what the gates and the lots know about it right now.
+views::VehicleRow describeVehicle(Application& app, Id memberId, const Vehicle& vehicle) {
+    views::VehicleRow row{vehicle, app.gate().openSessionOf(vehicle.plateNumber()), "",
+                          app.parking().spotHeldFor(vehicle.plateNumber()),
+                          app.permits().permitsEndedByRemoving(memberId, vehicle.plateNumber())};
+    if (row.session.has_value()) {
+        for (const Gate& gate : app.gate().gates()) {
+            if (gate.id() == row.session->gateId()) {
+                row.gateName = gate.name();
+            }
+        }
+    }
+    return row;
+}
+
+}  // namespace
 
 http::Response VehicleController::list(http::RequestContext& context) {
     const User& member = requireRole(context, UserRole::CampusMember);
+    std::vector<views::VehicleRow> rows;
+    for (const Vehicle& vehicle : app_.vehicles().vehiclesOf(member.id())) {
+        rows.push_back(describeVehicle(app_, member.id(), vehicle));
+    }
     return page(context, "Vehicles", "/member/vehicles",
-                views::vehiclesPage(app_.vehicles().vehiclesOf(member.id()), app_.config().maxVehiclesPerAccount));
+                views::vehiclesPage(rows, app_.config().maxVehiclesPerAccount));
+}
+
+http::Response VehicleController::find(http::RequestContext& context) {
+    const User& member = requireRole(context, UserRole::CampusMember);
+    return attempt(context, "/member/vehicles", [&] {
+        const Vehicle vehicle =
+            app_.vehicles().requireOwnedVehicle(member.id(), normalizePlate(context.request.pathArgs.at(0)));
+        views::FindCarModel model{describeVehicle(app_, member.id(), vehicle), std::nullopt};
+        if (model.row.bay.has_value()) {
+            model.lot = app_.parking().getLot(model.row.bay->lotId);
+        }
+        return page(context, "Find my car", "/member/vehicles", views::findCarPage(model));
+    });
 }
 
 http::Response VehicleController::registerVehicle(http::RequestContext& context) {
@@ -86,8 +123,14 @@ http::Response VehicleController::update(http::RequestContext& context) {
 http::Response VehicleController::remove(http::RequestContext& context) {
     const User& member = requireRole(context, UserRole::CampusMember);
     return attempt(context, "/member/vehicles", [&] {
-        app_.vehicles().removeVehicle(member.id(), context.request.pathArgs.at(0));
-        return done(context, "/member/vehicles", "Vehicle removed.");
+        const VehicleRemoval removal = app_.vehicles().removeVehicle(member.id(), context.request.pathArgs.at(0));
+        std::string message = "Vehicle " + removal.plate + " was removed.";
+        if (!removal.endedPermits.empty()) {
+            message += removal.endedPermits.size() == 1 ? " Its permit covered only this car, so the permit was ended."
+                                                        : " Its permits covered only this car, so they were ended.";
+            message += " Fines on the car stay on your account.";
+        }
+        return done(context, "/member/vehicles", message);
     });
 }
 

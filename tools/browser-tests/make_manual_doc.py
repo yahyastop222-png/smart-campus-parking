@@ -10,7 +10,7 @@ ap.add_argument("--date", default="18 December 2026")
 ap.add_argument("--build", default="Windows, Visual Studio 2022, Release")
 ap.add_argument("--browser", default="Chromium (Playwright)")
 args = ap.parse_args()
-A=json.load(open(os.path.join(HERE, "results", "manual_results.json")))
+A=json.load(open(os.path.join(HERE, "results", "manual_results.json"), encoding="utf-8"))
 def act(*keys): return "<br>".join(A[k].replace("|","/").replace("  ==>  ","<br>then: ") for k in keys)
 S="../docs/screenshots/"
 cases=[
@@ -62,7 +62,7 @@ cases=[
  ["Sign in as `student@campus.edu`, **Permits**, **Request permit**."],
  "Refused until the ticket is settled.",
  act("MT-12"),None),
-("MT-13","UC-03 flow 3c","Fresh demo data.",
+("MT-13","UC-03 flow 3c","Fresh demo data; ABC1234 is outside.",
  ["**Gate**: send `ABC1234` (Student permit) to Gate 2 (Staff Lot B).","Send the unregistered plate `QQQ111` to Gate 1."],
  "\"Access denied\" with the reason; barrier stays closed; both attempts appear in the access log as denied.",
  act("MT-13a","MT-13b"),None),
@@ -118,12 +118,25 @@ cases=[
  ["Note the number of rows on **Access logs**.","In the simulator choose **+31 days**.","Open **Access logs** again.","Choose **Back to real time**."],
  "All old rows are removed except the one linked to a ticket.",
  act("MT-26"),None),
+("MT-27","UC-03 (one open stay per car), design_changes.md section 9","ABC1234 is inside: it entered through Gate 1 and has not left (as after MT-21).",
+ ["**Gate**: send `ABC1234` to Gate 1 again with direction Entering.","Sign in as `officer@campus.edu`. Under *Manual gate override* choose Gate 1, give a reason and type the plate `ABC1234`, **Open gate by hand**.","**Gate**: send `ABC1234` to Gate 1 with direction Entering once more."],
+ "The second entry is refused: the display says the car is already inside and names the gate and time of its entry. The override with the plate closes the open entry record and is audited. After that the car can enter normally.",
+ act("MT-27"),"gate-already-inside.png"),
+("MT-28","UC-01 (remove a vehicle), design_changes.md section 9","After MT-27: ABC1234 (Omar) is inside. Sara has XYZ111 with no permit and XYZ987 as the only car on her monthly permit.",
+ ["As `student@campus.edu` open **Vehicles** and look at the **Remove** button of ABC1234.","As `sara@campus.edu` open **Vehicles**, choose **Remove** for `XYZ111` and confirm.","Choose **Remove** for `XYZ987`; read the question and confirm.","Open **Permits**."],
+ "A car that is inside the campus cannot be removed. A car with no permit is simply removed. Removing the only car of a permit asks first, then removes the car and ends the permit; tickets stay on the account.",
+ act("MT-28"),"vehicle-removed.png"),
+("MT-29","Welcome page and Arabic mode (presentation only)","Signed out.",
+ ["Open the address `/` (the welcome page).","Choose the language button (it shows the name of the other language).","Open **Sign in**.","Choose the language button again."],
+ "The welcome page shows the four lots with live numbers. In Arabic mode the pages are written in Arabic and laid out right to left; data such as plates, dates and amounts is unchanged. The second press returns to English.",
+ act("MT-29"),"welcome-arabic.png"),
 ]
 out=[]
 out.append("""# Manual testing
 
-Twenty-six manual test cases: one for each Phase 2 acceptance test (MT-01 to MT-08 match AT-01 to
-AT-08), then the main exception flows of the use cases.
+Twenty-nine manual test cases: one for each Phase 2 acceptance test (MT-01 to MT-08 match AT-01 to
+AT-08), then the main exception flows of the use cases, then the three later additions (MT-27 to
+MT-29: one stay per car, removing a vehicle, the welcome page with Arabic mode).
 
 ## How these results were produced
 
@@ -138,7 +151,7 @@ The **Actual result** text of every case is copied from what the pages showed du
 times, payment references and dates will differ on another run.
 
 The run used the current prices (weekly EGP 250, monthly EGP 800, annual EGP 4,000). An earlier run on
-17 December 2026 (Linux, GCC 13, Google Chrome, old prices) passed the same 26 cases. The browser was
+17 December 2026 (Linux, GCC 13, Google Chrome, old prices) passed the first 26 cases. The browser was
 set to reduced motion so the pages skip their animations and the script reads final values.
 
 **Before submitting, the team should repeat the cases on their own Windows build**, tick the last row
@@ -157,7 +170,7 @@ one on the **Gate** / **Cameras, clock and devices** screens.
 for c in cases:
     out.append(f"| [{c[0]}](#{c[0].lower()}) | {c[1]} | Pass |")
 out.append("")
-out.append("Automated counterpart: 76 GoogleTest tests, all passing (output at the end of this file).\n")
+out.append("Automated counterpart: 97 GoogleTest tests, all passing (output at the end of this file).\n")
 for (cid,req,pre,steps,exp,actual,img) in cases:
     out.append(f"## {cid}\n")
     out.append("| | |\n|---|---|")
@@ -201,12 +214,13 @@ Command: `scp_tests --gtest_filter=AcceptanceTest.*` (times removed)
 Command: `scp_tests --gtest_brief=1` (the whole suite)
 
 ```
-[==========] 76 tests from 18 test suites ran. (292 ms total, Windows, Visual Studio 2022 build)
-[  PASSED  ] 76 tests.
+[==========] 97 tests from 19 test suites ran. (494 ms total, Windows, Visual Studio 2022 build)
+[  PASSED  ] 97 tests.
 ```
 
 The output above is from a Visual Studio 2022 build on Windows. The same suite passes when built
 with GCC 13 and Clang 18 on Linux, and the GitHub workflow (`.github/workflows/build.yml`) repeats it
 on Windows and Ubuntu on every push.
 """)
-open(os.path.join(ROOT, 'docs', 'manual_testing.md'),'w').write("\n".join(out))
+# UTF-8: MT-29 quotes an Arabic heading, which the default Windows code page cannot write.
+open(os.path.join(ROOT, 'docs', 'manual_testing.md'),'w',encoding='utf-8').write("\n".join(out))

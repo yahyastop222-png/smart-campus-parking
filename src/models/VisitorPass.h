@@ -38,9 +38,12 @@ struct VisitorPassRecord {
 class VisitorPass : public ParkingPass {
 public:
     /// UC-05 step 4: creates a new pass in the Issued state.
+    /// `validity`: how long after the visit time the pass can still be used to enter.
+    /// `lateAllowance`: how far before `issuedAt` the visit time may lie (UC-05 3a);
+    /// anything earlier is refused as a visit in the past.
     static VisitorPass createRequest(const std::string& visitorName, const std::string& contact,
                                      const std::string& visitorPlate, TimePoint visitTime, TimePoint issuedAt,
-                                     Hours validity, const std::string& qrCodeData);
+                                     Hours validity, Minutes lateAllowance, const std::string& qrCodeData);
 
     explicit VisitorPass(const VisitorPassRecord& record);
     VisitorPassRecord toRecord() const;

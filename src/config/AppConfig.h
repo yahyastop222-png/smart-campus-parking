@@ -16,6 +16,11 @@ struct AppConfig {
     /// A visitor pass can be used for entry up to this many hours after the planned visit time.
     int visitorPassValidityHours = 24;
 
+    /// UC-05 3a: a pass is requested for a visit that is still to come. The visit
+    /// time may be this many minutes in the past at most, which covers the time
+    /// spent filling in the form; an earlier time is refused.
+    int visitorLateRequestMinutes = 15;
+
     /// A fine becomes overdue this many days after it is issued. An overdue fine
     /// suspends the owner's permits (STD-1 "Violation Flagged").
     int fineDueDays = 14;

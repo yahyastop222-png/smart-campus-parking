@@ -31,8 +31,8 @@ class PermitService : public PaymentListener {
 public:
     PermitService(PermitRepository& permits, VehicleRepository& vehicles, UserRepository& users,
                   ViolationRepository& violations, TariffRepository& tariffs, ParkingSpaceService& parking,
-                  Notifier& notifier, AllowListSynchronizer& allowLists, AuditService& audit, const Clock& clock,
-                  const AppConfig& config);
+                  PaymentService& payments, Notifier& notifier, AllowListSynchronizer& allowLists, AuditService& audit,
+                  const Clock& clock, const AppConfig& config);
 
     /// UC-02 step 2: zones, prices and remaining allocation for this member.
     std::vector<PermitOffer> offersFor(Id memberId) const;
@@ -54,6 +54,15 @@ public:
     /// US-06: link another registered vehicle to an existing permit.
     DigitalPermit linkVehicle(Id memberId, Id permitId, const std::string& plateNumber);
     DigitalPermit unlinkVehicle(Id memberId, Id permitId, const std::string& plateNumber);
+
+    /// The member's permits still in use that cover this vehicle and no other.
+    /// Removing the vehicle ends them, so the Vehicles page warns before it asks.
+    std::vector<DigitalPermit> permitsEndedByRemoving(Id memberId, const std::string& plateNumber) const;
+    /// The vehicle is leaving the member's account (UC-01, team decision
+    /// 2026-12-18). A permit that also covers another car just loses this one; a
+    /// permit that covered only this car ends early, and a cash request waiting
+    /// for it is withdrawn. Returns the permits that ended.
+    std::vector<DigitalPermit> releaseVehicle(Id memberId, const std::string& plateNumber);
 
     /// The member's permits, after applying any status change that is due.
     std::vector<DigitalPermit> permitsOf(Id memberId);
@@ -88,6 +97,7 @@ private:
     ViolationRepository& violations_;
     TariffRepository& tariffs_;
     ParkingSpaceService& parking_;
+    PaymentService& payments_;
     Notifier& notifier_;
     AllowListSynchronizer& allowLists_;
     AuditService& audit_;

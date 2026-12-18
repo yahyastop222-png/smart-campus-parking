@@ -53,6 +53,9 @@ VehicleCheck ViolationService::checkParkedVehicle(const std::string& plateNumber
     if (plate.empty()) {
         throw ValidationError("Enter or scan a licence plate.");
     }
+    if (!isValidPlateFormat(plate)) {
+        throw ValidationError(kPlateFormatMessage);  // caught here, before the officer writes a ticket
+    }
     const std::optional<ParkingLot> lot = lots_.findById(lotId);
     if (!lot.has_value()) {
         throw NotFoundError("Select the lot where the vehicle is parked.");

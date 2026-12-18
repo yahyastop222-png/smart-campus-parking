@@ -106,8 +106,8 @@ private:
     AuthService auth_;
     ParkingSpaceService parkingService_;
     PaymentService paymentService_;
-    VehicleService vehicleService_;
     PermitService permitService_;
+    VehicleService vehicleService_;
     VisitorPassService visitorPassService_;
     ViolationService violationService_;
     GateAccessService gateService_;

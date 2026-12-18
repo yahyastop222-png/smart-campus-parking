@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Campus Parking - study deck</title>
+<!--
+  The study deck for the oral discussion: ten slides, one idea each.
+  This file is the source; docs/study_deck.pdf is printed from it by
+      python tools/make_study_deck.py
+  Edit the text here, run the script, and commit both files.
+  Each <section class="slide"> is one page of 1440 x 810 pixels. The script
+  refuses to print if the text of a slide no longer fits its page.
+-->
+<style>
+@font-face { font-family: "Barlow"; font-weight: 400; src: url("../web/static/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; src: url("../web/static/fonts/barlow-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; src: url("../web/static/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; src: url("../web/static/fonts/barlow-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; src: url("../web/static/fonts/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; src: url("../web/static/fonts/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+
+:root {
+  --asphalt: #252a31; --asphalt-light: #343b44; --paint: #f4c20d; --sign: #1554c0; --sign-dark: #0e3e91;
+  --sign-tint: #e6eefb; --concrete: #eef1f4; --surface: #ffffff; --ink: #161b21; --muted: #5a6572;
+  --rule: #d4dae1; --go: #177a4c; --go-tint: #e2f3ea; --amber-tint: #fdf1cf;
+  --body: "Barlow", "Segoe UI", Tahoma, sans-serif;
+  --display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+}
+@page { size: 1440px 810px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #9aa3ad; }
+body { font-family: var(--body); color: var(--ink); font-size: 19px; line-height: 1.38;
+       -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* One slide = one page. The dark strip with the dashed line is the lane line of the web pages. */
+.slide { position: relative; width: 1440px; height: 810px; overflow: hidden; background: var(--concrete);
+         padding: 46px 64px 54px 92px; page-break-after: always; break-after: page; margin: 0 auto; }
+.slide::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 34px; background: var(--asphalt); }
+.slide::after { content: ""; position: absolute; left: 15px; top: 0; bottom: 0; width: 4px;
+                background: repeating-linear-gradient(to bottom, var(--paint) 0 30px, transparent 30px 54px); }
+@media screen { .slide { margin: 18px auto; box-shadow: 0 6px 24px rgba(0, 0, 0, .3); } }
+
+.kicker { margin: 0 0 4px; font-weight: 600; font-size: 17px; color: var(--sign); }
+h1, h2, h3 { font-family: var(--display); margin: 0; line-height: 1.05; }
+h2 { font-size: 50px; font-weight: 700; }
+h2 + .lead { margin: 8px 0 0; font-size: 21px; color: var(--muted); max-width: 1150px; }
+h3 { font-size: 27px; font-weight: 600; }
+p { margin: 0; }
+code { font-family: Consolas, "Cascadia Mono", monospace; font-size: .84em; background: var(--sign-tint);
+       color: var(--sign-dark); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.muted { color: var(--muted); }
+.foot { position: absolute; left: 92px; right: 64px; bottom: 18px; display: flex; justify-content: space-between;
+        font-size: 14px; color: var(--muted); }
+.body { margin-top: 22px; }
+
+.card { background: var(--surface); border-radius: 6px; border-top: 4px solid var(--asphalt); padding: 16px 20px 18px; }
+.card.blue { border-top-color: var(--sign); }
+.card.paint { border-top-color: var(--paint); }
+.card p + p { margin-top: 7px; }
+.card h3 + p { margin-top: 6px; }
+.tag { display: inline-block; font-weight: 600; font-size: 14px; color: var(--sign-dark); background: var(--sign-tint);
+       border-radius: 20px; padding: 1px 11px; margin-bottom: 6px; }
+.grid { display: grid; gap: 18px; }
+.g2 { grid-template-columns: 1fr 1fr; }
+.g3 { grid-template-columns: 1fr 1fr 1fr; }
+.say { border-left: 6px solid var(--paint); background: var(--surface); padding: 12px 18px; border-radius: 0 6px 6px 0; }
+.say b { color: var(--sign-dark); }
+.note { background: var(--amber-tint); border-radius: 6px; padding: 10px 16px; }
+.proof { font-size: 16.5px; color: var(--muted); margin-top: 8px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 6px; overflow: hidden; }
+th { text-align: left; font-size: 15px; font-weight: 600; color: var(--muted); padding: 9px 16px; border-bottom: 2px solid var(--rule); }
+td { padding: 9px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+td.k { font-weight: 600; white-space: nowrap; }
+td.pts { font-family: var(--display); font-weight: 700; font-size: 25px; color: var(--sign); white-space: nowrap; line-height: 1; padding-top: 11px; }
+
+/* Slide 1: the title, on asphalt */
+.slide.title { background: var(--asphalt); color: #fff; padding-top: 96px; }
+.slide.title::before { background: #171b20; }
+.title .kicker { color: var(--paint); }
+.title h1 { font-size: 92px; font-weight: 700; }
+.title .lead { font-size: 25px; color: #c9d0d8; margin-top: 6px; }
+.title .say { background: var(--asphalt-light); color: #eef1f4; margin-top: 26px; font-size: 20px; max-width: 1180px; }
+.title .say b { color: var(--paint); }
+.nums { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; margin-top: 24px; }
+.num { background: #1b2026; border-radius: 6px; padding: 12px 14px; border-top: 3px solid var(--paint); }
+.num b { display: block; font-family: var(--display); font-size: 44px; font-weight: 700; line-height: 1; color: #fff; }
+.num span { font-size: 15px; color: #c9d0d8; line-height: 1.25; display: block; margin-top: 4px; }
+.title .rule { margin-top: 22px; font-size: 20px; color: #fff; }
+.title .rule b { color: var(--paint); }
+.title .team { position: absolute; left: 92px; bottom: 26px; font-size: 16px; color: #aab3bd; }
+.sign { position: absolute; right: 64px; top: 92px; width: 96px; height: 96px; border-radius: 12px; background: var(--sign);
+        border: 5px solid #fff; color: #fff; font-family: var(--display); font-weight: 700; font-size: 76px; line-height: 84px; text-align: center; }
+
+/* Slide 3: the path of one request */
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; counter-reset: step; }
+.step { background: var(--surface); border-radius: 6px; padding: 12px 14px 12px 14px; position: relative; font-size: 16.5px; line-height: 1.32; }
+.step::before { counter-increment: step; content: counter(step); display: inline-block; width: 26px; height: 26px; border-radius: 50%;
+                background: var(--paint); font-weight: 600; text-align: center; line-height: 26px; margin-right: 8px; font-size: 15px; }
+.step b { font-size: 18px; }
+.step i { display: block; font-style: normal; color: var(--sign); font-weight: 600; font-size: 14px; margin-top: 4px; }
+
+/* Slide 4: the four principles */
+.verb { font-family: var(--display); font-weight: 600; color: var(--sign); font-size: 21px; margin-left: 8px; }
+
+/* Slide 9: questions */
+.qa { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 22px; }
+.q { background: var(--surface); border-radius: 6px; padding: 9px 16px 10px; font-size: 16.6px; line-height: 1.33; }
+.q b { display: block; font-size: 17.5px; color: var(--sign-dark); }
+
+.small { font-size: 16.5px; }
+ol.route { margin: 8px 0 0; padding-left: 24px; }
+ol.route li { margin-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="sign">P</div>
+  <p class="kicker">Fundamentals of Software Engineering &middot; Phase 3 discussion</p>
+  <h1>Smart Campus Parking</h1>
+  <p class="lead">The whole project in ten slides: what to say, and the file that proves it.</p>
+  <p class="say"><b>The project in one minute.</b> &ldquo;It is a working prototype of our Smart Campus Parking system, written in
+    C++17 with an MVC architecture. The model is our Phase 2 class diagram, refined with SOLID. Data is stored in a SQLite
+    file. The interface is a set of web pages served by the program itself. Cameras, barriers and the bank are simulated
+    behind interfaces. All eight acceptance tests from Phase 2 are automated, and there are 97 automated tests in total.&rdquo;</p>
+  <div class="nums">
+    <div class="num"><b>97</b><span>automated tests, all passing</span></div>
+    <div class="num"><b>8 of 8</b><span>acceptance tests automated (3 asked)</span></div>
+    <div class="num"><b>29</b><span>manual test cases</span></div>
+    <div class="num"><b>12</b><span>controllers</span></div>
+    <div class="num"><b>11</b><span>services, one per subsystem</span></div>
+    <div class="num"><b>15</b><span>repository interfaces</span></div>
+    <div class="num"><b>20</b><span>tables in one SQLite file</span></div>
+  </div>
+  <p class="rule"><b>How to answer any question:</b> say the idea in one sentence, then open the file that proves it.</p>
+  <p class="team">Mohamed Ahmed Fathi Qassem &middot; Yahya Saleh Ibrahim Mohamed &middot; Moaz Mostafa Mohamed Ahmed &middot; Mohammed Waleed Mohammed</p>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <p class="kicker">Start here</p>
+  <h2>What is graded, and our answer</h2>
+  <div class="body">
+    <table>
+      <tr><th>Item on the sheet</th><th>Points</th><th>Our answer in one line</th><th>Open this</th></tr>
+      <tr><td class="k">MVC and the four OOP principles</td><td class="pts">20</td><td>Model, view and controller are in separate folders and separate libraries</td><td><code>src/models/</code> <code>CMakeLists.txt</code></td></tr>
+      <tr><td class="k">Core features</td><td class="pts">15</td><td>Accounts, permits, parking spaces, tickets and fines all work in the pages</td><td>Run the demo (slide 10)</td></tr>
+      <tr><td class="k">Data management</td><td class="pts">5</td><td>One SQLite file with 20 tables, reached only through repositories</td><td><code>src/repositories/</code></td></tr>
+      <tr><td class="k">Manual testing</td><td class="pts">required</td><td>29 cases, each with steps, expected result and actual result</td><td><code>docs/manual_testing.md</code></td></tr>
+      <tr><td class="k">Automated tests</td><td class="pts">+10</td><td>All 8 acceptance tests (3 were asked) and 89 more, with GoogleTest</td><td><code>tests/</code></td></tr>
+      <tr><td class="k">Code quality</td><td class="pts">10</td><td>Clear names, no magic numbers, typed errors, zero compiler warnings</td><td><code>AppConfig.h</code> <code>Errors.h</code></td></tr>
+      <tr><td class="k">SOLID in the refined design</td><td class="pts">required</td><td>Every change from Phase 2 is listed under the principle it serves</td><td><code>docs/design_changes.md</code></td></tr>
+    </table>
+    <p class="note" style="margin-top:18px"><b>Checked on 18 December 2026.</b> The project builds with zero warnings with Visual Studio 2022
+      and with GCC, and all 97 tests pass. GitHub repeats the build and the tests on Windows and Linux at every push.</p>
+  </div>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>2 / 10</span></div>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <p class="kicker">MVC architecture &middot; 20 points, together with OOP</p>
+  <h2>MVC: three parts, each in its own folder</h2>
+  <div class="body grid g3">
+    <div class="card"><h3>Model</h3><p>The data and the rules. It would stay the same behind a phone app.</p>
+      <p><code>src/models/</code> the classes<br><code>src/services/</code> the use cases<br><code>src/repositories/</code> storage</p></div>
+    <div class="card blue"><h3>View</h3><p>What the user sees. Functions that take plain data and return HTML. No rules.</p>
+      <p><code>src/views/</code></p></div>
+    <div class="card paint"><h3>Controller</h3><p>Takes the user&rsquo;s action, calls one model method, picks a view. Decides nothing.</p>
+      <p><code>src/controllers/</code> 12 classes from <code>BaseController</code></p></div>
+  </div>
+  <p style="margin:16px 0 8px"><b>One request, start to finish: a student asks for a permit</b></p>
+  <div class="steps">
+    <div class="step"><b>Browser</b><br>Sends the form.<i>User</i></div>
+    <div class="step"><b>Router</b><br>Finds the handler.<i>src/http/</i></div>
+    <div class="step"><b>PermitController</b><br>Checks the role, reads the form, calls <code>requestPermit</code>.<i>Controller</i></div>
+    <div class="step"><b>PermitService</b><br>Applies the rules, creates a <code>DigitalPermit</code>, saves it.<i>Model</i></div>
+    <div class="step"><b>A view function</b><br>Builds the payment page.<i>View</i></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <p class="say"><b>Proof that the separation is real.</b> CMake builds the model as its own library, <code>scp_core</code>, and the
+      test program links only that. All 97 tests run with no controller, no view and no web server.</p>
+    <p class="say"><b>&ldquo;Why are services part of the Model?&rdquo;</b> They are the Phase 1 subsystems (GIVIAS, UPAM, PST, VPGen,
+      VLog). Search the views and controllers for SQL or for a fine amount: there is none.</p>
+  </div>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>3 / 10</span></div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <p class="kicker">Object-oriented programming &middot; the four principles</p>
+  <h2>OOP: one sentence and one class for each</h2>
+  <div class="body grid g2">
+    <div class="card"><h3>Encapsulation <span class="verb">protects</span></h3>
+      <p>Data is private and changes only through methods that keep it valid.</p>
+      <p><code>DigitalPermit</code> has no <code>setStatus</code>. The status changes only through <code>approve</code>,
+        <code>suspend</code>, <code>expire</code>&hellip; and each one first checks the state diagram (STD-1).</p>
+      <p class="proof"><code>src/models/DigitalPermit.h</code> &middot; test <code>RefusesTransitionsTheStateDiagramDoesNotAllow</code></p></div>
+    <div class="card blue"><h3>Inheritance <span class="verb">shares</span></h3>
+      <p>A class takes over the data and behaviour of a more general class.</p>
+      <p><code>User</code> &rarr; <code>CampusMember</code>, <code>SecurityOfficer</code>, <code>ParkingAdmin</code>, <code>FinanceOfficer</code><br>
+        <code>ParkingPass</code> &rarr; <code>DigitalPermit</code>, <code>VisitorPass</code></p>
+      <p class="proof"><code>src/models/User.h</code> &middot; name, e-mail and password are written once, in <code>User</code></p></div>
+    <div class="card paint"><h3>Polymorphism <span class="verb">varies</span></h3>
+      <p>The same call does different things for different types, and the caller never asks which type it has.</p>
+      <p><code>return pass.validatePass(context);</code> A permit checks zone, plate and dates; a visitor pass checks
+        one-time use. There is no &ldquo;if type ==&rdquo; anywhere.</p>
+      <p class="proof"><code>src/services/GateAccessService.cpp</code>, line 74 &middot; also <code>Payable</code>, <code>User::homePath()</code></p></div>
+    <div class="card"><h3>Abstraction <span class="verb">hides</span></h3>
+      <p>Show what something does, hide how it does it.</p>
+      <p><code>User</code> and <code>ParkingPass</code> are abstract (pure virtual, <code>= 0</code>). The gate calls
+        <code>barrier.open()</code> and never knows whether a motor or a simulation answers.</p>
+      <p class="proof"><code>src/services/Ports.h</code> (Clock, Barrier, PaymentGateway&hellip;) &middot; <code>Repositories.h</code></p></div>
+  </div>
+  <p class="note" style="margin-top:16px">To remember all four: encapsulation <b>protects</b>, inheritance <b>shares</b>, polymorphism
+    <b>varies</b>, abstraction <b>hides</b>.</p>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>4 / 10</span></div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <p class="kicker">SOLID &middot; required in the refined design</p>
+  <h2>SOLID: one example each, and the patterns behind them</h2>
+  <div class="body">
+    <table>
+      <tr><th>Principle</th><th>In one sentence</th><th>Show this</th></tr>
+      <tr><td class="k">S &middot; Single Responsibility</td><td>One class, one reason to change.</td><td><code>Violation</code> only holds the ticket and its states. The amount comes from <code>FinePolicy</code> (Phase 2 had <code>Violation.calculateFine()</code>).</td></tr>
+      <tr><td class="k">O &middot; Open/Closed</td><td>Add behaviour by adding a class, not by editing one.</td><td>Cash was added as a new <code>CashPaymentProcessor</code>. <code>PaymentService::pay</code> was not edited.</td></tr>
+      <tr><td class="k">L &middot; Liskov Substitution</td><td>A child works wherever its parent is expected.</td><td>Both passes answer <code>validatePass</code> with the same result type and never throw, so the gate treats them alike.</td></tr>
+      <tr><td class="k">I &middot; Interface Segregation</td><td>Small, focused interfaces.</td><td>Phase 2 <code>GateController</code> did everything. Now <code>PlateRecognizer</code> and <code>Barrier</code> are separate.</td></tr>
+      <tr><td class="k">D &middot; Dependency Inversion</td><td>Rules depend on interfaces; details plug in from outside.</td><td>Services receive repositories, <code>Clock</code> and <code>Barrier</code> as interfaces. <code>Application.cpp</code> plugs in real ones, tests plug in fakes.</td></tr>
+    </table>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card blue small"><h3>Patterns we really used</h3>
+        <p><b>Repository</b>: rules never see SQL. <b>Strategy</b>: <code>FeeStrategy</code>, <code>PaymentProcessor</code>,
+          <code>FinePolicy</code>. <b>Decorator</b>: <code>GracePeriodFee</code>, <code>RepeatOffenderFinePolicy</code>.
+          <b>Observer</b>: <code>PaymentListener</code>. <b>Dependency injection</b>: <code>Application</code> creates and
+          connects every object.</p></div>
+      <div class="card paint small"><h3>&ldquo;Where did you bend SOLID?&rdquo; Have an honest answer</h3>
+        <p><code>GateAccessService</code> is our largest class. We kept it whole because it is one use case (UC-03) and one
+          sequence diagram (SD-1). We added interfaces only where something has two versions: real and simulated, or
+          real and a test fake.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>5 / 10</span></div>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <p class="kicker">Core features &middot; 15 points</p>
+  <h2>The four features the sheet names</h2>
+  <div class="body grid g2">
+    <div class="card"><span class="tag">AuthService, VehicleService &middot; UC-01</span><h3>User accounts</h3>
+      <p>Each role signs in and lands on its own page. Edit the profile, change the password, register a vehicle with a
+        document, remove a vehicle.</p></div>
+    <div class="card blue"><span class="tag">PermitService, PaymentService &middot; UC-02, STD-1</span><h3>Permits</h3>
+      <p>Request, pay by gateway or cash, get a QR code, renew, link a second car. A permit is suspended while a fine is
+        overdue.</p></div>
+    <div class="card paint"><span class="tag">ParkingSpaceService &middot; STD-2, AT-06</span><h3>Space allocation and status</h3>
+      <p>Live free counts. Click a free bay or hold the nearest one for 10 minutes. A camera event changes the map within
+        seconds. The gate shows the way to the bay.</p></div>
+    <div class="card"><span class="tag">ViolationService, FinePolicy &middot; UC-07, UC-04, STD-3</span><h3>Violations and fines</h3>
+      <p>An officer checks a plate and issues a ticket with a photo. The fine comes from the rulebook. The owner pays or
+        appeals; the admin decides.</p></div>
+  </div>
+  <p class="say" style="margin-top:16px"><b>Beyond the four.</b> Gate entry and exit with QR fallback and an offline list (UC-03) &middot;
+    visitor passes charged by the minute (UC-05, UC-06) &middot; prices and capacity (UC-08) &middot; refunds (UC-09) &middot; reports,
+    notifications, audit trail.</p>
+  <p class="note" style="margin-top:12px"><b>Values to know.</b> Permits: weekly EGP 250, monthly 800, annual 4,000 &middot; Visitors: EGP 10 an
+    hour, first 15 minutes free &middot; Fines: 200, 150, 100, 500 &middot; Fine due in 14 days &middot; Appeal within 7 days &middot; 3 cars per
+    account. Every number is a named field of <code>AppConfig</code> or a row the admin can change.</p>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>6 / 10</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <p class="kicker">Data management &middot; 5 points &nbsp;&nbsp;|&nbsp;&nbsp; Testing &middot; manual required, automated +10</p>
+  <h2>Data and testing</h2>
+  <div class="body grid g2">
+    <div class="card blue"><h3>Data: one SQLite file, behind repositories</h3>
+      <p><b>Where.</b> <code>data/parking.db</code>, created on the first run. 20 tables, defined in <code>Schema.cpp</code>.</p>
+      <p><b>How.</b> Only the classes in <code>src/repositories/sqlite/</code> contain SQL. Model classes contain none.</p>
+      <p><b>Safety.</b> Every query uses bound parameters. Passwords are salted hashes. There is no column for a card
+        number, and a test fails if one is added.</p>
+      <p><b>&ldquo;Why SQLite, not JSON or CSV?&rdquo;</b> Real tables with keys, transactions, and queries such as &ldquo;open
+        tickets for this plate&rdquo;. And it is still one file with no server to install.</p>
+      <p class="proof">Proof that data survives a restart: test <code>DataSurvivesClosingAndReopeningTheDatabaseFile</code>, manual case MT-04</p></div>
+    <div class="card paint"><h3>Testing: 97 automated tests, 29 manual cases</h3>
+      <p><b>8</b> acceptance tests, AT-01 to AT-08, each with its criteria quoted in a comment.<br>
+        <b>25</b> model tests: one class at a time (state diagrams, money, passwords).<br>
+        <b>52</b> service tests: fees, fines and the exception flows of every use case.<br>
+        <b>12</b> rule-audit tests (slide 8).</p>
+      <p><b>How a test is built</b> (<code>tests/support/TestSystem.h</code>): the real model, an in-memory database, a
+        <code>FakeClock</code> (&ldquo;two hours later&rdquo; is one line) and a <code>FakePaymentGateway</code>.</p>
+      <p><b>Acceptance or unit?</b> An acceptance test runs a whole user scenario against the customer&rsquo;s criteria.
+        A unit test checks one class on its own.</p>
+      <p class="proof">Run them: <code>ctest --test-dir build -C Release</code> &middot; GitHub runs them on Windows and Linux at every push</p></div>
+  </div>
+  <p class="say" style="margin-top:16px"><b>The link between the two.</b> Services depend on interfaces (Dependency Inversion), so a test
+    can replace the clock, the bank and the database file without changing one rule.</p>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>7 / 10</span></div>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <p class="kicker">Added after the first version</p>
+  <h2>What is new, and where each rule lives</h2>
+  <div class="body">
+    <table>
+      <tr><th style="width:16%">Addition</th><th>Say this</th><th style="width:25%">Open this</th></tr>
+      <tr><td class="k">One stay per car</td><td>A car that is recorded as inside cannot enter again until it leaves. If an exit camera missed it, a Security Officer opens the gate by hand and names the plate; that closes the record.</td><td><code>GateAccessService::openSessionOf</code></td></tr>
+      <tr><td class="k">Removing a vehicle</td><td>A permit never exists without a car. So a permit that covered only that car ends with it, and the page says so before the member confirms. A car that is inside cannot be removed.</td><td><code>VehicleService::removeVehicle</code></td></tr>
+      <tr><td class="k">Rule audit</td><td>12 mistakes found in a similar system were checked here: 9 cannot happen because of the design, 3 were real and are fixed. Each has a test.</td><td><code>tests/unit/RuleAuditTests.cpp</code></td></tr>
+      <tr><td class="k">Welcome page,<br>way to the bay</td><td>New pages, no new rules: they only show what the services already decide.</td><td><code>LandingViews.cpp</code> <code>views::bayGuide</code></td></tr>
+      <tr><td class="k">Arabic mode</td><td>The server always writes English. The browser translates the text and turns the page right to left, so no rule and no test depends on the language.</td><td><code>web/static/i18n.js</code></td></tr>
+      <tr><td class="k">Reset file</td><td>Resetting is done on the computer that runs the program. There is no reset button in the pages, so a visitor cannot wipe the data.</td><td><code>5 - Reset the website.bat</code></td></tr>
+    </table>
+    <p class="say" style="margin-top:16px"><b>The point to make.</b> Every new rule went into a model or a service, and every new page is
+      only a view. That is MVC doing its job: we added six things and no controller had to learn a rule.</p>
+  </div>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>8 / 10</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <p class="kicker">Practice</p>
+  <h2>Questions you will get, and short answers</h2>
+  <div class="body qa">
+    <div class="q"><b>Why services, if the class diagram had none?</b>The sequence diagrams had them (GIVIAS, UPAM, PST, VPGen, VLog). Use cases on <code>CampusMember</code> would break Single Responsibility.</div>
+    <div class="q"><b>Why did you rename GateController?</b>In MVC a &ldquo;controller&rdquo; handles user input. The gate device record is now <code>Gate</code>; its page controller is <code>GateAccessController</code>.</div>
+    <div class="q"><b>How do you stop an invalid state?</b>Model methods check the current state and throw <code>InvalidStateTransitionError</code>. There are no status setters.</div>
+    <div class="q"><b>How are payments secure? And why cash?</b>The program never sees a card: the gateway gets an amount and a token. Cash is a second <code>PaymentProcessor</code>; a Finance Officer confirms it.</div>
+    <div class="q"><b>What happens at a gate when the server is down?</b>Each gate keeps a list of plates with running permits and admits only those. It never blocks an exit (NFR3).</div>
+    <div class="q"><b>A driver with an unpaid ticket arrives. Blocked?</b>Not at first: Security is alerted (AT-08). After 14 days the fine is overdue, the permit is suspended and the gate refuses.</div>
+    <div class="q"><b>How would you add a payment method?</b>Write a class derived from <code>PaymentProcessor</code> and register it in <code>Application.cpp</code>. Nothing else changes (Open/Closed).</div>
+    <div class="q"><b>How would you replace SQLite with MySQL?</b>Implement the 15 repository interfaces again. Models, services, controllers and views stay the same.</div>
+    <div class="q"><b>What if two people use it at once?</b>The prototype handles one request at a time. A real system would use a database transaction for each request.</div>
+    <div class="q"><b>What is not finished?</b>HTTPS and database encryption, native phone apps (we have a responsive page), the officer&rsquo;s offline ticket queue (UC-07 6b). Hardware and the bank are simulated.</div>
+  </div>
+  <p class="note" style="margin-top:14px"><b>The hardest part?</b> Phase 2 diagrams that disagreed with each other: seven cases, each settled
+    with a reason in <code>docs/design_decisions.md</code>. More questions: <code>docs/discussion_guide.md</code>, section 11.</p>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>9 / 10</span></div>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <p class="kicker">Before the discussion</p>
+  <h2>Run the demo, and who owns what</h2>
+  <div class="body grid" style="grid-template-columns: 5fr 6fr">
+    <div class="card blue"><h3>The demo in ten minutes</h3>
+      <p class="small">Double-click <code>2 - Start with clean demo data.bat</code>. Password for every account:
+        <code>Parking@2026</code>. Between two runs: <code>5 - Reset the website.bat</code>.</p>
+      <ol class="route small">
+        <li><b>Member.</b> As <code>sara@campus.edu</code> register a car, buy a permit (decline, then approve).</li>
+        <li><b>Gate.</b> Enter, exit, hide the plate and scan the QR code, try to enter twice, try the staff gate.</li>
+        <li><b>Officer.</b> As <code>officer@campus.edu</code> check <code>ABC1234</code> in Staff Lot B and issue a ticket.</li>
+        <li><b>Appeal.</b> The owner appeals; <code>admin@campus.edu</code> accepts and the fine is waived.</li>
+        <li><b>Visitor.</b> Get a pass, enter, move the clock 2 hours, pay EGP 20, exit.</li>
+        <li><b>Admin.</b> Live map, a new price, a lower capacity, reports and the audit trail.</li>
+      </ol>
+      <p class="proof">What to say at each step: <code>docs/demo_script.md</code></p></div>
+    <div>
+      <table class="small">
+        <tr><th>Owner</th><th>Area</th><th>Know these well</th></tr>
+        <tr><td class="k">Mohammed Waleed<br>Mohammed</td><td>Accounts, vehicles, permits, payments</td><td><code>AuthService</code> <code>VehicleService</code> <code>PermitService</code> <code>PaymentService</code></td></tr>
+        <tr><td class="k">Mohamed Ahmed<br>Fathi Qassem</td><td>Gate, visitors, parking spaces</td><td><code>GateAccessService</code> <code>VisitorPassService</code> <code>ParkingSpaceService</code></td></tr>
+        <tr><td class="k">Moaz Mostafa<br>Mohamed Ahmed</td><td>Violations, admin, finance, reports</td><td><code>ViolationService</code> <code>FinePolicy</code> <code>AdminService</code> <code>ReportService</code></td></tr>
+        <tr><td class="k">Yahya Saleh<br>Ibrahim Mohamed</td><td>Database, tests, build</td><td><code>src/repositories/</code> <code>Schema.cpp</code> <code>tests/</code> <code>Application.cpp</code></td></tr>
+      </table>
+      <p class="say small" style="margin-top:14px"><b>Everyone</b> can give the one-minute summary and explain MVC, OOP and SOLID
+        (slides 1 to 5). Beyond that each area has one owner, so every follow-up question has someone ready.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Smart Campus Parking &middot; study deck</span><span>10 / 10</span></div>
+</section>
+
+</body>
+</html>

@@ -49,7 +49,8 @@ PassCheckContext contextFor(ZoneType zone, PassCheckPurpose purpose, TimePoint n
 }
 
 VisitorPass newVisitorPass() {
-    return VisitorPass::createRequest("Nour", "nour@example.com", "VIS100", kNow, kNow, Hours(24), "VP-test");
+    return VisitorPass::createRequest("Nour", "nour@example.com", "VIS100", kNow, kNow, Hours(24), Minutes(15),
+                                      "VP-test");
 }
 
 }  // namespace
@@ -253,9 +254,12 @@ TEST(VisitorPassTest, IsOneTimeUse) {
 }
 
 TEST(VisitorPassTest, ValidatesRequestFieldsAndZone) {
-    EXPECT_THROW(VisitorPass::createRequest("", "a@b.com", "VIS100", kNow, kNow, Hours(24), "q"), ValidationError);
-    EXPECT_THROW(VisitorPass::createRequest("Nour", "nope", "VIS100", kNow, kNow, Hours(24), "q"), ValidationError);
-    EXPECT_THROW(VisitorPass::createRequest("Nour", "a@b.com", "12", kNow, kNow, Hours(24), "q"), ValidationError);
+    EXPECT_THROW(VisitorPass::createRequest("", "a@b.com", "VIS100", kNow, kNow, Hours(24), Minutes(15), "q"),
+                 ValidationError);
+    EXPECT_THROW(VisitorPass::createRequest("Nour", "nope", "VIS100", kNow, kNow, Hours(24), Minutes(15), "q"),
+                 ValidationError);
+    EXPECT_THROW(VisitorPass::createRequest("Nour", "a@b.com", "12", kNow, kNow, Hours(24), Minutes(15), "q"),
+                 ValidationError);
 
     const VisitorPass pass = newVisitorPass();
     EXPECT_FALSE(pass.validatePass(contextFor(ZoneType::Student, PassCheckPurpose::GateEntry, kNow)).valid);

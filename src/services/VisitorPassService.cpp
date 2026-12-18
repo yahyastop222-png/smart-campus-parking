@@ -27,7 +27,8 @@ VisitorPass VisitorPassService::requestPass(const VisitorPassRequest& request) {
     // Steps 2-3 and 3a: field validation is a rule of the pass itself.
     VisitorPass pass =
         VisitorPass::createRequest(request.visitorName, request.contact, request.plateNumber, request.visitTime, now,
-                                   Hours(config_.visitorPassValidityHours), "VP-" + randomToken(kQrTokenBytes));
+                                   Hours(config_.visitorPassValidityHours), Minutes(config_.visitorLateRequestMinutes),
+                                   "VP-" + randomToken(kQrTokenBytes));
 
     // Step 3 and 3b: visitor lot capacity via PST.
     if (parking_.availableInZone(ZoneType::Visitor) == 0) {

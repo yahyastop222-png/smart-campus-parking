@@ -13,8 +13,8 @@ test output (`scp_tests --gtest_list_tests`).
 
 | Requirement | Use cases | Main classes and methods | Automated tests | Manual |
 |---|---|---|---|---|
-| **FR1 GIVIAS**: gate plate reading, vehicle recognition, allow or deny | UC-03 | `GateAccessService::handleVehicle`, `handleQrScan`, `manualOverride`; `PlateRecognizer`, `Barrier`; `Gate`; `AccessLog`; `GateAccessController` | `AT01_AutomaticGateEntryForRegisteredVehicle`, `AT02_UnreadablePlateFallsBackToQrCode`, `UC03_3c_DeniesUnknownVehiclesWrongZoneAndFullLots`, `UC03_ExitClosesTheSessionAndFreesTheSpot`, `UC03_3d_OfflineGateUsesItsBackupAllowList`, `UC03_5a_BarrierFaultAlertsSecurityAndOfficerCanOverride`, `FR1_FeatureMismatchAlertsSecurity` | MT-01, 02, 13, 14, 15 |
-| **FR2 UPAM**: accounts, vehicles, permits, appeals | UC-01, UC-02, UC-04 | `AuthService`, `VehicleService::registerVehicle`, `PermitService::requestPermit`, `requestRenewal`, `linkVehicle`; `DigitalPermit`; `PaymentService::pay` | `AT03_VehicleRegistrationAndPermitPurchase`, `LoginReturnsTheRightSubclassAndRejectsBadCredentials`, all `UC01_...` and `UC02_...` tests, `STD1_...` tests | MT-03, 09, 10, 11, 12, 24 |
+| **FR1 GIVIAS**: gate plate reading, vehicle recognition, allow or deny | UC-03 | `GateAccessService::handleVehicle`, `handleQrScan`, `manualOverride`; `PlateRecognizer`, `Barrier`; `Gate`; `AccessLog`; `GateAccessController` | `AT01_AutomaticGateEntryForRegisteredVehicle`, `AT02_UnreadablePlateFallsBackToQrCode`, `UC03_3c_DeniesUnknownVehiclesWrongZoneAndFullLots`, `UC03_ExitClosesTheSessionAndFreesTheSpot`, `UC03_3d_OfflineGateUsesItsBackupAllowList`, `UC03_5a_BarrierFaultAlertsSecurityAndOfficerCanOverride`, `FR1_FeatureMismatchAlertsSecurity`, `UC03_ACarAlreadyInsideCannotEnterAgainUntilItLeaves`, `UC03_5a_OverrideForANamedCarCorrectsAMissedExit` | MT-01, 02, 13, 14, 15, 27 |
+| **FR2 UPAM**: accounts, vehicles, permits, appeals | UC-01, UC-02, UC-04 | `AuthService`, `VehicleService::registerVehicle`, `PermitService::requestPermit`, `requestRenewal`, `linkVehicle`; `DigitalPermit`; `PaymentService::pay` | `AT03_VehicleRegistrationAndPermitPurchase`, `LoginReturnsTheRightSubclassAndRejectsBadCredentials`, all `UC01_...` and `UC02_...` tests, `STD1_...` tests | MT-03, 09, 10, 11, 12, 24, 28 |
 | **FR3 PID**: database of users, vehicles, permits, violations, logs | all | `src/repositories/Repositories.h` (15 interfaces), `src/repositories/sqlite/` | `AT04_ProfileDatabaseStorageAndUpdates`, `DataSurvivesClosingAndReopeningTheDatabaseFile` | MT-04 |
 | **FR4 VPGen**: one-time visitor QR pass, fee by time parked | UC-05, UC-06 | `VisitorPassService::requestPass`, `recordEntry`, `quoteExit`, `completeExit`, `holdChosenSpot`, `holdNearestSpot`; `VisitorPass`; `FeeStrategy` family | `AT05_VisitorPassGenerationAndExitFee`, `UC05_3b_NoPassWhenVisitorParkingIsFull`, `UC05_VisitorChoosesASpotInTheVisitorLotWhileThePassIsValid`, `UC06_5a_ExitWithinGracePeriodOrWithSponsorIsFree`, `UC06_6a_DeclinedExitPaymentKeepsTheBarrierClosedAndAllowsRetry`, `StudentsCannotSponsorVisitors`, `VisitorPassTest.*`, `FeeStrategyTest.*` | MT-05, 17, 18, 19 |
 | **FR5 PST**: live occupancy, nearest free spot or a spot the driver chooses | AD-3, SD-4 | `ParkingSpaceService::availability`, `reserveNearestSpot`, `reserveChosenSpot`, `vehicleArrived`, `vehicleDeparted`; `ParkingLot`, `ParkingSpot` | `AT06_RealTimeParkingSpaceTracking`, `ParkingSpotTest.FollowsStd2`, `ParkingLotTest.*`, `MaintenanceReleasesExpiredReservationsAndExpiresUnusedPasses`, `UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar` | MT-06 |
@@ -55,6 +55,7 @@ test output (`scp_tests --gtest_list_tests`).
 | UC-01 4a invalid or duplicate plate | `isValidPlateFormat`, `DuplicatePlateError` | `UC01_RejectsDuplicatePlatesAndEnforcesTheVehicleLimit`, `VehicleTest.RegistrationRulesAndFeatureMatch`; MT-09 |
 | UC-01 4b vehicle limit | `VehicleLimitExceededError`, `AppConfig::maxVehiclesPerAccount` | `UC01_RejectsDuplicatePlatesAndEnforcesTheVehicleLimit`; MT-09 |
 | UC-01 4c missing document | `ValidationError` in `registerVehicle`; `LocalFileStorage` checks type and size | `UC01_4c_RegistrationNeedsTheVehicleDocument`; MT-10 |
+| UC-01 remove a vehicle (added in Phase 3) | `VehicleService::removeVehicle` (returns `VehicleRemoval`), `PermitService::permitsEndedByRemoving`, `releaseVehicle`, `DigitalPermit::endEarly`, `PaymentService::withdrawPendingCash` | `UC01_RemovingAVehicleEndsThePermitThatCoveredOnlyThatVehicle`, `UC01_RemovingAVehicleKeepsAPermitThatStillCoversAnotherCar`, `UC01_AVehicleRecordedInsideTheCampusCannotBeRemoved`, `UC01_RemovingAVehicleWithdrawsItsUnpaidPermitAndTheCashRequest`; MT-28 |
 | **UC-02** main: buy or renew a permit | `PermitService::requestPermit`, `requestRenewal`, `PaymentService::pay`, `PermitService::onPaymentCompleted` | `AT03_...`, `UC02_RenewalExtendsTheExpiryDate` |
 | UC-02 4a zone at capacity | `CapacityError` with the alternatives from `offersFor` | `UC02_4a_ZoneAtCapacityOffersAlternatives` |
 | UC-02 4b unpaid violation hold | `UnpaidViolationHoldError` | `UC02_4b_UnpaidFineBlocksPurchaseUntilItIsPaid`; MT-12 |
@@ -65,12 +66,15 @@ test output (`scp_tests --gtest_list_tests`).
 | UC-03 3c invalid permit or lot full | `GateOutcome::Denied` with a reason; denied attempt logged | `UC03_3c_DeniesUnknownVehiclesWrongZoneAndFullLots`; MT-13 |
 | UC-03 3d offline fallback | `Gate::isOnAllowList` | `UC03_3d_OfflineGateUsesItsBackupAllowList`; MT-14 |
 | UC-03 5a gate hardware fault | `Barrier::open` returns false; alert; `manualOverride` | `UC03_5a_BarrierFaultAlertsSecurityAndOfficerCanOverride`; MT-15 |
+| UC-03 one stay per car (added in Phase 3) | `GateAccessService::openSessionOf`, `alreadyInsideReason`; entry denied while an entry record is open | `UC03_ACarAlreadyInsideCannotEnterAgainUntilItLeaves`, `UC03_1a_QrEntryIsRefusedOnceEveryCarOnThePermitIsInside`, `UC06_AVisitorCarStillInsideCannotEnterOnASecondPass`, `UC03_3d_OfflineGateCannotSeeTheRecordSoItKeepsOneOpenEntry`; MT-27 |
+| UC-03 5a override that corrects a missed exit | `GateAccessService::manualOverride(gateId, officer, reason, plateNumber)` | `UC03_5a_OverrideForANamedCarCorrectsAMissedExit`; MT-27 |
+| UC-03 step 5 guide the driver to the spot | `GateDecision::spot`, `ParkingSpaceService::spotHeldFor`, `ParkingLot::directionsTo`, `spotsPerRow`; drawn by `views::bayGuide` | `FindMyCarKnowsTheBayHeldAtTheGate`, `AT01_...` |
 | **UC-04** main: view and pay a fine | `ViolationService::ticketsOf`, `PaymentService::pay`, `ViolationService::onPaymentCompleted` | `STD1_OverdueFineSuspendsAndPayingItReinstates` |
 | UC-04 2a history only | Tickets page lists paid and waived tickets with no pay button | Manual |
 | UC-04 3a dispute (appeal) | `ViolationService::submitAppeal`, `decideAppeal` | `UC04_AcceptedAppealWaivesTheFineAndRejectedAppealRestoresIt`, `ViolationTest.AppealWindowAndDismissal`; MT-16 |
 | UC-04 5a payment declined | `PaymentDeclinedError`; ticket stays Unpaid | `UC02_5a_...` exercises the same `PaymentService::pay` path |
 | **UC-05** main: request a visitor pass | `VisitorPassService::requestPass` | `AT05_...` |
-| UC-05 3a invalid or missing information | `VisitorPass::createRequest` validation | `VisitorPassTest.ValidatesRequestFieldsAndZone`; MT-17 |
+| UC-05 3a invalid or missing information | `VisitorPass::createRequest` validation | `VisitorPassTest.ValidatesRequestFieldsAndZone`, `Audit09_AVisitorPassNeedsARealContactAValidPlateAndAVisitThatIsNotInThePast`; MT-17 |
 | UC-05 3b visitor lots full | `CapacityError` | `UC05_3b_NoPassWhenVisitorParkingIsFull` |
 | **UC-06** main: enter and exit with a pass | `GateAccessService::handleQrScan`, `VisitorPassService::recordEntry`, `quoteExit`, `completeExit` | `AT05_...` |
 | UC-06 2a expired, used or invalid code | `VisitorPass::validatePass` | `VisitorPassTest.IsOneTimeUse`, `AT05_...`; MT-05 |
@@ -79,6 +83,7 @@ test output (`scp_tests --gtest_list_tests`).
 | **UC-07** main: file a ticket | `ViolationService::checkParkedVehicle`, `issueTicket` | `AT07_...` |
 | UC-07 3a vehicle has a valid permit or pass | `VehicleCheck` says valid; no ticket form is offered | `UC07_ParkedCheckTreatsPermitsAndVisitorPassesAlike` |
 | UC-07 6a unregistered plate | Ticket stored against the plate; flagged at the gate | `UC07_6a_UnregisteredPlateIsTicketedAndFlaggedAtTheGate` |
+| UC-07 plate on the ticket has the registered-plate format | `Violation`, `ViolationService::issueTicket`, `isValidPlateFormat` | `Audit10_ATicketNeedsAPlateInTheSameFormatAsARegisteredVehicle` |
 | UC-07 6b network interruption on the phone | **Not implemented** (no separate phone app in the prototype) | None |
 | **UC-08** main: update fees and capacity | `AdminService::addTariff`, `updateLotCapacity`, `updateFineRule`; `AuditService` | `UC08_NewTariffChangesTheNextFeeAndIsAudited`, `FeeScheduleTest.SpecialEventRateTakesOverAndEndsByItself` |
 | UC-08 5a invalid input | `ValidationError`; nothing changes | `UC08_5a_InvalidInputIsRejectedAndNothingChanges`; MT-20 |
@@ -109,3 +114,16 @@ All eight are automated, which is more than the three the bonus asks for.
 | STD-1 Parking Permit | `DigitalPermit` with `PermitStatus` | `DigitalPermitTest.FollowsTheHappyPathOfStd1`, `RefusesTransitionsTheStateDiagramDoesNotAllow`, `STD1_PermitExpiresAtItsEndDate`, `STD1_OverdueFineSuspendsAndPayingItReinstates` |
 | STD-2 Parking Spot | `ParkingSpot` with `SpotStatus` | `ParkingSpotTest.FollowsStd2` |
 | STD-3 Violation Ticket | `Violation` with `ViolationStatus` | `ViolationTest.FollowsStd3IncludingAppeals`, `AppealWindowAndDismissal` |
+
+## Rule audit (18 December 2026)
+
+Twelve rule weaknesses found in a second project with the same requirements were checked against this
+code. Each has a test named `Audit01_...` to `Audit12_...` in `tests/unit/RuleAuditTests.cpp`; the
+list, with what was already impossible here and what was fixed, is in section 9 of
+[design_changes.md](design_changes.md).
+
+## Pages with no rule of their own
+
+The welcome page, "Guide me to my bay", "Find my car", the gate animation and Arabic mode only show
+what the services already decide, so they have no automated test of their own. They are covered by
+manual cases MT-27 to MT-29 and by the browser scripts in `tools/browser-tests/`.

@@ -8,29 +8,64 @@ way out, security officers check parked cars and issue tickets, and administrato
 capacities and review appeals. It is written in C++17 with an MVC architecture, stores its data in a
 SQLite file and is used through web pages in a browser.
 
-**Team:** Mohamed Ahmed Fathi Qassem, Yahya Saleh Ibrahim Mohamed, Moaz Mostafa Mohamed Ahmed,
-Mohammed Waleed Mohammed
-
-![The gate screen after a registered vehicle is recognised](docs/screenshots/gate-access-granted.png)
+![The welcome page shown to someone who is not signed in](docs/screenshots/welcome.png)
 
 **The whole project on one page:** [docs/project_recap.md](docs/project_recap.md)
 
-**Preparing for the discussion?** Read the study slides: [docs/study_deck.pdf](docs/study_deck.pdf).
+**Preparing for the discussion?** Read the ten study slides: [docs/study_deck.pdf](docs/study_deck.pdf).
+
+## Team
+
+| Name | ID |
+|---|---|
+| Mohamed Ahmed Fathi Qassem | 20256073 |
+| Yahya Saleh Ibrahim Mohamed | 20255109 |
+| Moaz Mostafa Mohamed Ahmed | 20236097 |
+| Mohammed Waleed Mohammed | 20255108 |
+
+### Assigned work
+
+Each member owns one area: its code, its manual test cases and the questions about it in the
+discussion. Everyone can explain MVC, the four OOP principles and SOLID.
+
+| Member | Area | What it covers | Main code | Manual cases |
+|---|---|---|---|---|
+| Mohammed Waleed Mohammed | Accounts, vehicles, permits, payments | Sign-in and roles, registering and removing a vehicle, buying and renewing a permit, gateway and cash payments, refunds | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` | MT-03, 09, 10, 11, 12, 24, 28 |
+| Mohamed Ahmed Fathi Qassem | Gate, visitors, parking spaces | Entry and exit decisions, QR fallback, offline gate, one stay per car, visitor passes and fees, live map, holding a bay, the way to the bay | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` | MT-01, 02, 05, 06, 13, 14, 15, 17, 18, 19, 27 |
+| Moaz Mostafa Mohamed Ahmed | Violations, admin, finance, reports | Patrol checks, tickets and fines, appeals, prices and capacities, cash desk, reports, audit trail | `ViolationService`, `FinePolicy`, `AdminService`, `ReportService`, `Violation`, `Appeal`, `StaffControllers.cpp`, `ViolationController.cpp` | MT-07, 08, 16, 20, 21, 22, 25 |
+| Yahya Saleh Ibrahim Mohamed | Database, tests, build | SQLite storage, the 97 automated tests, CMake and the GitHub build, demo data, welcome page and Arabic mode | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` | MT-04, 23, 26, 29 |
+
+The 29 manual cases are in [docs/manual_testing.md](docs/manual_testing.md); how the work is shared
+on GitHub is in [docs/github_setup.md](docs/github_setup.md).
 
 ## Contents
 
-1. [Start it with a double-click](#start-it-with-a-double-click)
-2. [Run it on Windows with Visual Studio 2022](#run-it-on-windows-with-visual-studio-2022)
-3. [Run it from a command line](#run-it-from-a-command-line)
-4. [Demo accounts](#demo-accounts)
-5. [Run the automated tests](#run-the-automated-tests)
-6. [A five-minute tour](#a-five-minute-tour)
-7. [How the code is organised](#how-the-code-is-organised)
-8. [Simulated in this prototype](#simulated-in-this-prototype)
-9. [Settings](#settings)
-10. [Where the data lives](#where-the-data-lives)
-11. [Documents](#documents)
-12. [Known limits](#known-limits)
+1. [Screenshots](#screenshots)
+2. [Start it with a double-click](#start-it-with-a-double-click)
+3. [Run it on Windows with Visual Studio 2022](#run-it-on-windows-with-visual-studio-2022)
+4. [Run it from a command line](#run-it-from-a-command-line)
+5. [Demo accounts](#demo-accounts)
+6. [Run the automated tests](#run-the-automated-tests)
+7. [A five-minute tour](#a-five-minute-tour)
+8. [How the code is organised](#how-the-code-is-organised)
+9. [Simulated in this prototype](#simulated-in-this-prototype)
+10. [Settings](#settings)
+11. [Where the data lives](#where-the-data-lives)
+12. [Documents](#documents)
+13. [Known limits](#known-limits)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![The gate opens for a registered vehicle](docs/screenshots/gate-access-granted-top.png) The gate recognises a registered plate and opens the barrier | ![The same car is refused a second entry](docs/screenshots/gate-already-inside-top.png) One stay per car: a car that is already inside is refused |
+| ![Find my car, with the way to the bay](docs/screenshots/find-my-car.png) Find my car: the bay and the way to it | ![The parking map](docs/screenshots/parking-map.png) Live parking map: click a free bay to hold it |
+| ![The vehicles page after removing a car](docs/screenshots/vehicle-removed.png) Removing a vehicle ends a permit that covered only that car | ![A ticket with its fine and appeal](docs/screenshots/ticket-detail.png) A ticket: pay it or appeal |
+| ![The welcome page in Arabic](docs/screenshots/welcome-arabic-top.png) Arabic mode: the welcome page, right to left | ![The member overview in Arabic](docs/screenshots/member-overview-arabic.png) Arabic mode: the member overview |
+| ![The patrol check page](docs/screenshots/patrol-check.png) A security officer checks a parked car | ![The reports page](docs/screenshots/admin-reports.png) Reports for the parking administrator |
+
+More screenshots, one or more for each manual test case, are in
+[docs/manual_testing.md](docs/manual_testing.md).
 
 ## Start it with a double-click
 
@@ -44,9 +79,13 @@ start it without opening Visual Studio. Each one opens a server window and then 
 | `2 - Start with clean demo data.bat` | Deletes the stored data and loads the [demo accounts](#demo-accounts) only |
 | `3 - Start with full demo data.bat` | Deletes the stored data and loads the demo accounts plus two weeks of campus activity |
 | `4 - Start for phones on the same Wi-Fi.bat` | Asks which data to use, then lets a phone on the same Wi-Fi open the pages; it prints the address to type on the phone |
+| `5 - Reset the website.bat` | Stops the running program, deletes the stored data and starts it again with fresh demo data (it asks: clean or full). Use it between two demonstrations |
+
+There is no reset button inside the website on purpose: someone who is only browsing the pages must
+not be able to wipe the data. Resetting is done from the computer the program runs on.
 
 The files look for the program next to themselves first, then in `build\Release`. To run the system
-on a computer without Visual Studio, copy `smart_campus_parking.exe`, the `web` folder, the four
+on a computer without Visual Studio, copy `smart_campus_parking.exe`, the `web` folder, the five
 files and the three Visual C++ runtime DLLs (`msvcp140.dll`, `vcruntime140.dll`,
 `vcruntime140_1.dll`) into one folder.
 
@@ -149,13 +188,14 @@ in memory with a fake clock and a fake payment gateway.
 - **Command line:** `ctest --test-dir build -C Release --output-on-failure`, or run
   `build\Release\scp_tests.exe` (Windows) / `./build/scp_tests` (Linux, macOS) directly.
 
-There are 76 tests:
+There are 97 tests:
 
 | File | What it covers |
 |---|---|
 | `tests/acceptance/AcceptanceTests.cpp` | The eight acceptance tests of Phase 2 Section 10, named `AT01_...` to `AT08_...`, each quoting the criteria it checks |
 | `tests/unit/ModelTests.cpp` | State transitions of permits, spots and tickets (STD-1, STD-2, STD-3), money, input validation, password hashing |
-| `tests/unit/ServiceTests.cpp` | Fee strategies, the fine policy, the use-case exception flows (UC-01 to UC-09), choosing a parking bay, that data survives closing and reopening the database, and that the full demo data goes through the rules without an error |
+| `tests/unit/ServiceTests.cpp` | Fee strategies, the fine policy, the use-case exception flows (UC-01 to UC-09), choosing a parking bay, one stay per car at the gates, removing a vehicle and what happens to its permit, that data survives closing and reopening the database, and that the full demo data goes through the rules without an error |
+| `tests/unit/RuleAuditTests.cpp` | Twelve rule checks, `Audit01_...` to `Audit12_...`, one for each weakness found in a review of a similar parking system (for example: an exit for a car that never entered must not free a space; two accounts cannot share one university ID). The list is in [docs/design_changes.md](docs/design_changes.md), section 9 |
 
 To run only the acceptance tests: `scp_tests --gtest_filter=AcceptanceTest.*`
 
@@ -168,10 +208,14 @@ Two screens at the bottom of the menu stand in for the hardware: **Gate** (a gat
 scanner and barrier) and **Cameras, clock and devices** (called the simulator below). They are open to
 everyone, so they can sit in a second browser tab during a demo.
 
-1. Sign in as `student@campus.edu`. The overview shows the active permit, its QR code and the live
+1. Open **http://localhost:8080**. Someone who is not signed in gets the welcome page: what the
+   system does, how full each lot is right now, the prices and the fines. Choose **Sign in** and sign
+   in as `student@campus.edu`. The overview shows the active permit, its QR code and the live
    free-space counts.
 2. Open **Gate**, choose Gate 1, type plate `ABC1234` and choose **Send vehicle to the gate**. The
-   barrier opens and the decision time is shown (AT-01). Send it again with direction Exiting.
+   barrier opens and the decision time is shown (AT-01). **Guide me to my bay** draws the way to the
+   bay that was held. Send the car in a second time: it is refused, because it is already inside
+   (one stay per car). Then send it with direction Exiting.
 3. Tick **The plate is covered in mud...** and send it in again: the gate asks for the QR code. Copy
    the code from the permit page and scan it (AT-02).
 4. Sign in as `officer@campus.edu`, open **Patrol**, check plate `ABC1234` in Staff Lot B. The check
@@ -185,6 +229,11 @@ everyone, so they can sit in a second browser tab during a demo.
    have a dashed yellow outline: click one to hold it for 10 minutes, or choose **Hold the nearest
    spot**. Clicking another bay moves the hold. A visitor can do the same in the visitor lot from
    the pass page.
+8. Open **Vehicles**. A car that is on campus shows where it is, with **Find my car**. **Remove**
+   takes a car off the account; if it is the only car on a permit the question says that the permit
+   ends too. A car that is inside the campus cannot be removed until it has left.
+9. Choose the language button at the bottom of the menu: every page switches to Arabic, laid out
+   right to left. Choose it again for English.
 
 A longer script, with what to say at each step, is in [docs/demo_script.md](docs/demo_script.md).
 
@@ -205,12 +254,12 @@ smart-campus-parking/
     app/                  Application (creates and connects every object) and the demo data
     config/               every adjustable number in one struct
     common/               small helpers: time, strings, SHA-256, errors
-  web/static/             style sheet, script, fonts
+  web/static/             style sheets, scripts (with the Arabic dictionary), fonts
   tests/                  acceptance and unit tests
   docs/                   design and testing documents
     course-material/      Phase 1 and 2 documents and the .drawio diagram sources
     project-history/      how the project was built and every decision the team made
-  tools/                  include checker; browser end-to-end tests (Playwright)
+  tools/                  include checker; browser end-to-end tests (Playwright); study deck printer
   third_party/            bundled libraries (not our code)
   CLAUDE.md, .claude/     briefing, settings and skills for Claude Code
 ```
@@ -274,6 +323,8 @@ data, not code: the Parking Admin changes them on the **Fees and fines** page.
 | Fine due | 14 days; after that the owner's permits are suspended until it is paid |
 | Appeal window | 7 days from the ticket |
 | "Hold the nearest spot" or a chosen bay | Held for 10 minutes |
+| Visitor pass start time | Now or later; a time up to 15 minutes ago is still accepted |
+| Stays per car | One: a car that is recorded as inside is refused at every entry gate until it leaves |
 | Access-log retention | 30 days, except entries linked to a ticket |
 | Permits sold per zone | Up to 200% of the zone's spaces (not every permit holder parks at once) |
 
@@ -283,8 +334,8 @@ The program creates `data/parking.db` (SQLite) and `data/uploads/` (registration
 ticket photos) inside the project folder the first time it runs. Data survives a restart. The `data`
 folder is listed in `.gitignore` and is never committed.
 
-To start again from the demo data, run with `--reset`, or simply delete the `data` folder. To start
-again with the full demo data, run with `--full-demo`.
+To start again from the demo data, double-click `5 - Reset the website.bat`, or run with `--reset`,
+or simply delete the `data` folder. To start again with the full demo data, run with `--full-demo`.
 
 The database has no column for card numbers. Passwords are stored as a salted SHA-256 hash (2,000
 rounds), never as text.
@@ -301,7 +352,7 @@ rounds), never as text.
 | [docs/demo_script.md](docs/demo_script.md) | A ten-minute demonstration, step by step |
 | [docs/discussion_guide.md](docs/discussion_guide.md) | Study notes for the discussion: MVC, OOP, SOLID, patterns, likely questions |
 | [docs/project_recap.md](docs/project_recap.md) | The whole project on one page: what it does, how it is built, every value and decision, tests, what is left |
-| [docs/study_deck.pdf](docs/study_deck.pdf) | 24 study slides for the discussion: what to say and which file proves it, practice questions, how to run the demo |
+| [docs/study_deck.pdf](docs/study_deck.pdf) | Ten study slides for the discussion: what is graded and our answer, MVC, OOP, SOLID, what is new, ten practice questions, the demo route. Written in [docs/study_deck.html](docs/study_deck.html); `python tools/make_study_deck.py` prints the PDF |
 | [docs/github_setup.md](docs/github_setup.md) | Putting the project on GitHub and sharing the work between four people |
 | [docs/project-history/decisions_log.md](docs/project-history/decisions_log.md) | Who decided what and when, verification done, next steps |
 | [docs/course-material/](docs/course-material/) | Phase 1 and Phase 2 documents and the ten diagram sources |
@@ -334,7 +385,11 @@ reports."*
   and card details are never received or stored.
 - UC-07 flow 6b (the officer's phone keeps a ticket while offline and sends it later) is not
   built, because the prototype has no separate phone app that could lose its connection.
-- The pages are in English only.
+- The server writes every page in English. Arabic mode translates the pages in the browser
+  (`web/static/i18n.js` with the dictionary `web/static/i18n-ar.js`) and turns the layout right to
+  left. Text that people typed (names, notes, car models) stays as typed, and a sentence that is
+  missing from the dictionary stays in English. The choice is remembered by the browser, not by the
+  account.
 - Member cash payments are a deliberate exception to "all payments through the gateway"; the reason
   is in [docs/design_decisions.md](docs/design_decisions.md).
 

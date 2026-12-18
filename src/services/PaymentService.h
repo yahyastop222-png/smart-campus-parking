@@ -108,6 +108,10 @@ public:
     std::vector<Refund> refunds() const;
     /// The cash request already waiting for this item, if there is one.
     std::optional<Payment> pendingCashFor(PayableType type, Id payableId) const;
+    /// The item no longer needs paying (for example its permit was given up), so a
+    /// cash request still waiting at the finance office is closed as Failed.
+    /// Returns false when nothing was waiting.
+    bool withdrawPendingCash(PayableType type, Id payableId, const std::string& reason);
 
 private:
     PaymentProcessor& processorFor(PaymentMethod method);

@@ -68,6 +68,10 @@ public:
     /// AD-3 "Detect Vehicle Departure" then "Release Spot & Mark Available".
     OccupancyUpdate vehicleDeparted(Id lotId, Id spotId);
 
+    /// Where this car is: the spot held for it or parked in under its plate, in
+    /// any lot. Nothing if no spot carries the plate ("Find my car").
+    std::optional<SpotAssignment> spotHeldFor(const std::string& plate) const;
+
     /// Frees any spot held for this plate (the car left through the gate).
     void releaseSpotsHeldBy(const std::string& plate);
     /// STD-2 "Reserved Expiration". Returns how many reservations were released.

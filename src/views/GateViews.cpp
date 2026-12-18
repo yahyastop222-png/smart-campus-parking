@@ -25,10 +25,15 @@ std::string directionChoice(const std::string& selected) {
 std::string gateStage(const GatePageModel& model) {
     std::ostringstream html;
     html << "<div class=\"gate-stage\">";
+    // The strip under the display is a side view of the gate: the plate camera
+    // on its pole, the barrier, and the car. style.css plays the scene from the
+    // classes set here; nothing in it decides anything.
+    const std::string camera = "<span class=\"cam\"></span><span class=\"beam\"></span>";
     if (!model.decision.has_value()) {
         html << "<div class=\"display waiting\"><h2>Waiting for a vehicle</h2><p>Use one of the forms below to send a "
              << "vehicle to a gate or to scan a QR code.</p></div>"
-             << "<div class=\"barrier\"><span class=\"post\"></span><span class=\"arm\"></span><span "
+             << "<div class=\"barrier idle\">" << camera
+             << "<span class=\"post\"></span><span class=\"arm\"></span><span "
                 "class=\"state\">Barrier closed</span></div></div>";
         return html.str();
     }
@@ -54,7 +59,9 @@ std::string gateStage(const GatePageModel& model) {
             break;
     }
 
-    html << "<div class=\"display " << tone << "\"><h2>" << headline << "</h2>";
+    const bool byQr = decision.method == ValidationMethod::QrCode;
+    html << "<div class=\"display " << tone << "\"><p class=\"checking\" aria-hidden=\"true\">"
+         << (byQr ? "Reading the code" : "Reading the plate") << "</p><h2>" << headline << "</h2>";
     if (!decision.plate.empty() || !decision.holderName.empty()) {
         html << "<p>" << (decision.plate.empty() ? "" : plateBadge(decision.plate) + " ") << esc(decision.holderName)
              << "</p>";
@@ -72,9 +79,22 @@ std::string gateStage(const GatePageModel& model) {
          << decision.elapsedMs << " ms (limit 2,000 ms)" << (decision.withinTimeLimit ? "." : ", over the limit.")
          << (decision.offlineMode ? " Gate offline." : "") << "</p></div>";
 
-    html << "<div class=\"barrier" << (decision.barrierOpened ? " open" : "")
-         << "\"><span class=\"post\"></span><span class=\"arm\"></span><span class=\"state\">"
+    // What the car does: drives on once the arm is up, backs away after a
+    // refusal, and otherwise waits at the arm (QR needed, fee due, barrier fault).
+    const char* carMove = decision.barrierOpened ? " go" : decision.outcome == GateOutcome::Denied ? " back" : " wait";
+    html << "<div class=\"barrier" << (decision.barrierOpened ? " open" : "") << carMove
+         << (decision.direction == GateDirection::Exit ? " leaving" : "") << (byQr ? " by-qr" : "") << "\">" << camera
+         << "<span class=\"scene-car\"><i>" << esc(decision.plate.empty() ? "QR" : decision.plate) << "</i></span>"
+         << "<span class=\"post\"></span><span class=\"arm\"></span><span class=\"state\">"
          << (decision.barrierOpened ? "Barrier raised" : "Barrier closed") << "</span></div></div>";
+
+    // UC-03 step 5: the way to the bay that was held at the gate.
+    if (decision.spot.has_value() && model.guideLot.has_value()) {
+        html << "<details class=\"guide-reveal\"><summary><span class=\"btn paint\">Guide me to my bay</span>"
+             << "<span class=\"muted small\">Bay " << esc(decision.spot->spotCode) << " is held until "
+             << esc(formatDateTime(decision.spot->heldUntil)) << "</span></summary>"
+             << bayGuide(*model.guideLot, decision.spot->spotId, decision.plate) << "</details>";
+    }
     return html.str();
 }
 

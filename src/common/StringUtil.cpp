@@ -92,6 +92,9 @@ std::string normalizePlate(const std::string& rawPlate) {
     return result;
 }
 
+const char* const kPlateFormatMessage =
+    "Licence plate must be 2-3 letters followed by 3-4 digits, for example ABC1234.";
+
 bool isValidPlateFormat(const std::string& normalizedPlate) {
     std::size_t letters = 0;
     while (letters < normalizedPlate.size() && isLetter(normalizedPlate[letters])) {

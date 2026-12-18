@@ -145,6 +145,10 @@ void ParkingLot::changeCapacity(int newCapacity, TimePoint now) {
     totalCapacity_ = newCapacity;
 }
 
+int ParkingLot::spotsPerRow() {
+    return kSpotsPerRow;
+}
+
 std::string ParkingLot::directionsTo(const ParkingSpot& target) const {
     const int row = target.position() / kSpotsPerRow + 1;
     const int bay = target.position() % kSpotsPerRow + 1;

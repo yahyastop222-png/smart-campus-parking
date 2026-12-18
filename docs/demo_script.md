@@ -9,7 +9,7 @@ order, in a browser, on a freshly reset database, and every step gave the result
    demo data is clean, and open `http://localhost:8080`. Parts 1 to 6 need the clean data; the full
    demo data (`3 - Start with full demo data.bat`) is for Part 7.
 2. Open **three browser tabs**:
-   - Tab A: the sign-in page (you will switch accounts here).
+   - Tab A: the welcome page opens first; choose **Sign in** (you will switch accounts here).
    - Tab B: **Gate**.
    - Tab C: **Cameras, clock and devices** (the simulator).
 3. Keep one small image and one small PDF on the desktop for the uploads.
@@ -18,7 +18,8 @@ order, in a browser, on a freshly reset database, and every step gave the result
 
 Password for every account: `Parking@2026`. The sign-in page has buttons that fill in each account.
 
-If something goes wrong mid-demo, stop the program and start it again with `--reset`; it takes five
+If something goes wrong mid-demo, double-click `5 - Reset the website.bat` (it stops the program,
+deletes the data and starts it again), or stop the program and start it with `--reset`; it takes five
 seconds.
 
 ## Part 1. A member registers a car and buys a permit (2 minutes)
@@ -36,7 +37,7 @@ seconds.
 
 ## Part 2. The gate (2 minutes)
 
-*Shows: automatic entry, QR fallback, denial with a reason. UC-03, AT-01, AT-02, NFR1.*
+*Shows: automatic entry, QR fallback, one stay per car, denial with a reason. UC-03, AT-01, AT-02, NFR1.*
 
 | Step | Do | Say |
 |---|---|---|
@@ -44,7 +45,9 @@ seconds.
 | 2 | Same plate, direction Exiting, send. | "Exit closes the parking session and frees the spot." |
 | 3 | Entering again, tick **The plate is covered in mud...**, send. | "The plate cannot be read, so the gate asks for the QR code. AT-02." |
 | 4 | Copy the code from Sara's permit page (Tab A), paste under *A QR code is scanned*, **Scan code**. | "Access granted by QR code." |
-| 5 | Gate 2 (Staff Lot B), Entering, plate `XYZ987`, send. | "Denied, with the reason shown to the driver: a Student permit is not valid in the Staff zone. The attempt is logged. UC-03 3c." |
+| 5 | Gate 1, Entering, plate `XYZ987` again, send. | "Denied: the car is already inside. It came in a moment ago and has not left, so a second entry would count one car twice. If an exit camera really missed a car, a Security Officer corrects the record with a manual override that names the plate." |
+| 6 | Same plate, direction Exiting, send. | "Now it has left." |
+| 7 | Gate 2 (Staff Lot B), Entering, plate `XYZ987`, send. | "Denied, with the reason shown to the driver: a Student permit is not valid in the Staff zone. The attempt is logged. UC-03 3c." |
 
 ## Part 3. Security officer: check and ticket (2 minutes)
 
@@ -104,7 +107,12 @@ seconds.
 | Cash and refunds (UC-09) | As `faculty@campus.edu` request a Staff annual permit (EGP 4,000), **I will pay in cash**. As `finance@campus.edu`: **Cash received**; then refund part of a payment under **Payments and refunds**. | "Cash is a second payment processor. Refunds are partial or full and can never exceed what was paid." |
 | Role protection | As the finance officer type `/admin` in the address bar. | "Every page checks the role: 403 Not allowed." |
 | Data persists | Stop and restart the program; sign in again. | "Everything is in the SQLite file." |
-| Tests | Run `scp_tests` in Visual Studio. | "76 tests, including all eight acceptance tests, in about a second." |
+| Tests | Run `scp_tests` in Visual Studio. | "97 tests, including all eight acceptance tests, in about a second." |
+| Welcome page | Sign out and open `http://localhost:8080`. Scroll. | "A visitor who is not signed in sees what the system does and how full each lot is right now. The numbers come from the same `ParkingSpaceService` the map uses; the page is only a view." |
+| Guide me to my bay | Tab B: after an entry is granted choose **Guide me to my bay**. Or as the member: **Vehicles**, **Find my car**. | "The gate held a bay; the drawing shows the lane to it. The row and place come from the lot in the model, the drawing is a view." |
+| Removing a vehicle | As a member with one car on a permit: **Vehicles**, **Remove**. | "The question says what else ends: a permit that covers only this car ends with it. A car that is inside the campus cannot be removed. The rule is in `VehicleService::removeVehicle` and `PermitService`, not in the page." |
+| Arabic | Choose the language button at the bottom of the menu. | "The server still writes English. A script in the browser rewrites the text and turns the layout right to left, so the second language cannot change a rule or a number." |
+| Reset between demos | Double-click `5 - Reset the website.bat`. | "It stops the server, deletes the data and starts again. There is no reset button inside the website, so a visitor cannot wipe it." |
 
 ## Closing sentence
 

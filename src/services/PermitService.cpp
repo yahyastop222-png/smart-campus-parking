@@ -24,14 +24,15 @@ bool countsAgainstAllocation(PermitStatus status) {
 
 PermitService::PermitService(PermitRepository& permits, VehicleRepository& vehicles, UserRepository& users,
                              ViolationRepository& violations, TariffRepository& tariffs, ParkingSpaceService& parking,
-                             Notifier& notifier, AllowListSynchronizer& allowLists, AuditService& audit,
-                             const Clock& clock, const AppConfig& config)
+                             PaymentService& payments, Notifier& notifier, AllowListSynchronizer& allowLists,
+                             AuditService& audit, const Clock& clock, const AppConfig& config)
     : permits_(permits),
       vehicles_(vehicles),
       users_(users),
       violations_(violations),
       tariffs_(tariffs),
       parking_(parking),
+      payments_(payments),
       notifier_(notifier),
       allowLists_(allowLists),
       audit_(audit),
@@ -215,6 +216,16 @@ std::vector<DigitalPermit> PermitService::heldRequests() const {
 DigitalPermit PermitService::requestRenewal(Id memberId, Id permitId, PermitPlan plan) {
     DigitalPermit permit = getOwnedPermit(memberId, permitId);
     requireNoUnpaidFines(memberId);  // 4b
+    // A permit can outlive its car (the car was removed, the permit expired). It
+    // must not come back to life for a plate that may now belong to someone else.
+    for (const std::string& plate : permit.vehiclePlates()) {
+        const std::optional<Vehicle> vehicle = vehicles_.findByPlate(plate);
+        if (!vehicle.has_value() || vehicle->ownerId() != memberId) {
+            throw ValidationError("This permit covers vehicle " + plate +
+                                  ", which is no longer registered to your account. Buy a new permit for the "
+                                  "vehicle you drive now.");
+        }
+    }
     permit.requestRenewal(plan, feeSchedule().permitPrice(permit.zone(), plan, clock_.now()));
     permits_.update(permit);
     return permit;
@@ -235,6 +246,54 @@ DigitalPermit PermitService::unlinkVehicle(Id memberId, Id permitId, const std::
     permits_.update(permit);
     allowLists_.syncAllowLists();
     return permit;
+}
+
+std::vector<DigitalPermit> PermitService::permitsEndedByRemoving(Id memberId, const std::string& plateNumber) const {
+    std::vector<DigitalPermit> ending;
+    for (const DigitalPermit& permit : permits_.findByPlate(normalizePlate(plateNumber))) {
+        const bool inUse = countsAgainstAllocation(permit.status());
+        if (permit.ownerId() == memberId && inUse && permit.vehiclePlates().size() == 1) {
+            ending.push_back(permit);
+        }
+    }
+    return ending;
+}
+
+std::vector<DigitalPermit> PermitService::releaseVehicle(Id memberId, const std::string& plateNumber) {
+    const std::string plate = normalizePlate(plateNumber);
+    const TimePoint now = clock_.now();
+    std::vector<DigitalPermit> ended;
+    bool changed = false;
+
+    for (DigitalPermit& permit : permits_.findByPlate(plate)) {
+        // A finished permit (Expired, Rejected) keeps its plate as history.
+        if (permit.ownerId() != memberId || !countsAgainstAllocation(permit.status())) {
+            continue;
+        }
+        changed = true;
+        if (permit.vehiclePlates().size() > 1) {
+            permit.unlinkVehicle(plate);  // the permit goes on for the member's other car
+            permits_.update(permit);
+            continue;
+        }
+        const bool wasPaidFor = permit.feePaid().isPositive();
+        payments_.withdrawPendingCash(PayableType::Permit, permit.id(),
+                                      "The permit ended: vehicle " + plate + " was removed from the account.");
+        permit.endEarly("Ended on " + formatDate(now) + ": its only vehicle, " + plate + ", was removed.", now);
+        permits_.update(permit);
+        notifier_.notifyUser(memberId, "Permit ended",
+                             permit.passTitle() + " ended because its only vehicle, " + plate +
+                                 ", was removed from your account." +
+                                 (wasPaidFor ? " The unused time is not refunded automatically: ask the finance "
+                                               "office if you want a refund."
+                                             : ""),
+                             "/member/permits/" + std::to_string(permit.id()));
+        ended.push_back(permit);
+    }
+    if (changed) {
+        allowLists_.syncAllowLists();  // the gates forget the plate
+    }
+    return ended;
 }
 
 // ---------------------------------------------------------------------------

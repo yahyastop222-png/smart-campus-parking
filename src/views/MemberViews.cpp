@@ -113,17 +113,48 @@ std::string memberOverviewPage(const MemberOverviewModel& model) {
 // Vehicles (UC-01)
 // ---------------------------------------------------------------------------
 
-std::string vehiclesPage(const std::vector<Vehicle>& vehicles, int maxVehicles) {
+namespace {
+
+/// Where a vehicle is right now, for the vehicles table.
+std::string whereabouts(const VehicleRow& row) {
+    const std::string findLink = "<a class=\"btn secondary small\" href=\"/member/vehicles/" +
+                                 esc(row.vehicle.plateNumber()) + "/find\">Find my car</a>";
+    if (row.session.has_value()) {
+        return chip("On campus", "info") + " <span class=\"muted small\">since " +
+               dateTime(row.session->entryTimestamp()) + "</span><br>" + findLink;
+    }
+    if (row.bay.has_value()) {
+        return chip("Bay " + row.bay->spotCode + " held", "warn") + "<br>" + findLink;
+    }
+    return "<span class=\"muted small\">Not on campus</span>";
+}
+
+/// The question asked before a vehicle is removed. It says what else ends with it.
+std::string removalQuestion(const VehicleRow& row) {
+    std::string question = "Remove vehicle " + row.vehicle.plateNumber() + "?";
+    for (const DigitalPermit& permit : row.permitsToEnd) {
+        question += " The " + permit.passTitle() + " covers only this car, so it will be ended.";
+    }
+    if (!row.permitsToEnd.empty()) {
+        question += " Time already paid for is not returned automatically: ask the Finance office about a refund.";
+    }
+    return question + " Tickets written for this car stay on your account.";
+}
+
+}  // namespace
+
+std::string vehiclesPage(const std::vector<VehicleRow>& rows, int maxVehicles) {
     std::ostringstream html;
     html << pageHead("Vehicles", "Register each car you drive to campus. You can register up to " +
                                      std::to_string(maxVehicles) + " vehicles.")
          << "<div class=\"split\"><section class=\"panel\"><h2>Registered vehicles</h2>";
-    if (vehicles.empty()) {
+    if (rows.empty()) {
         html << emptyState("No vehicles yet. Add your first one with the form.");
     } else {
         html << "<div class=\"table-wrap\"><table><thead><tr><th>Plate</th><th>Model and "
-                "colour</th><th>Status</th><th></th></tr></thead><tbody>";
-        for (const Vehicle& vehicle : vehicles) {
+                "colour</th><th>Status and place</th><th></th></tr></thead><tbody>";
+        for (const VehicleRow& row : rows) {
+            const Vehicle& vehicle = row.vehicle;
             html << "<tr><td>" << plateBadge(vehicle.plateNumber()) << "</td><td>"
                  << "<form method=\"post\" action=\"/member/vehicles/" << esc(vehicle.plateNumber())
                  << "/update\" class=\"inline-form\"><input type=\"text\" name=\"model\" value=\""
@@ -133,12 +164,21 @@ std::string vehiclesPage(const std::vector<Vehicle>& vehicles, int maxVehicles) 
                  << "\" aria-label=\"Colour\" required><button class=\"btn secondary "
                     "small\">Save</button></form></td><td>"
                  << (vehicle.isVerified() ? chip("Verified", "ok") : chip("Awaiting verification", "warn"))
-                 << "</td><td class=\"actions\"><form method=\"post\" action=\"/member/vehicles/"
-                 << esc(vehicle.plateNumber()) << "/remove\" data-confirm=\"Remove vehicle "
-                 << esc(vehicle.plateNumber())
-                 << "?\"><button class=\"btn danger small\">Remove</button></form></td></tr>";
+                 << "<div class=\"whereabouts\">" << whereabouts(row) << "</div></td><td class=\"actions\">";
+            if (row.session.has_value()) {
+                // UC-01: a car that is inside is still being tracked, so it cannot be removed yet.
+                html << "<button class=\"btn danger small\" disabled title=\"Drive this car out through a gate "
+                        "first, then remove it.\">Remove</button>";
+            } else {
+                html << "<form method=\"post\" action=\"/member/vehicles/" << esc(vehicle.plateNumber())
+                     << "/remove\" data-confirm=\"" << esc(removalQuestion(row))
+                     << "\"><button class=\"btn danger small\">Remove</button></form>";
+            }
+            html << "</td></tr>";
         }
-        html << "</tbody></table></div>";
+        html << "</tbody></table></div><p class=\"muted small\" style=\"margin-top:.6rem\">Removing a vehicle also "
+                "ends a permit that covers only that car. A car that is inside the campus must leave through a "
+                "gate before it can be removed.</p>";
     }
     html << "</section>";
 
@@ -155,6 +195,47 @@ std::string vehiclesPage(const std::vector<Vehicle>& vehicles, int maxVehicles) 
             "id=\"document\" name=\"document\" accept=\".pdf,.jpg,.jpeg,.png\">"
          << "<p class=\"hint\">PDF or photo of the registration licence.</p></div>"
          << "<div><button class=\"btn\">Register vehicle</button></div></form></section></div>";
+    return html.str();
+}
+
+std::string findCarPage(const FindCarModel& model) {
+    const VehicleRow& row = model.row;
+    const Vehicle& vehicle = row.vehicle;
+    std::ostringstream html;
+    html << pageHead("Find my car", "Where the system last saw " + vehicle.plateNumber() + " (" + vehicle.model() +
+                                        ", " + vehicle.color() + ").");
+
+    html << "<section class=\"panel\"><h2>" << plateBadge(vehicle.plateNumber(), true)
+         << "</h2><dl class=\"facts\" "
+            "style=\"margin-top:.9rem\"><dt>On campus</dt><dd>";
+    if (row.session.has_value()) {
+        html << chip("Yes", "ok") << " Entered " << dateTime(row.session->entryTimestamp())
+             << (row.gateName.empty() ? "" : " through " + esc(row.gateName));
+    } else {
+        html << chip("No", "muted") << " The gates have no open entry for this car.";
+    }
+    html << "</dd><dt>Bay</dt><dd>";
+    if (row.bay.has_value() && model.lot.has_value()) {
+        html << esc(row.bay->spotCode) << " in " << esc(model.lot->name());
+    } else {
+        html << "No bay is linked to this car";
+    }
+    html << "</dd></dl>";
+    if (!row.bay.has_value() || !model.lot.has_value()) {
+        html << "<p class=\"note\">A bay is linked to a car when the gate holds one for it on the way in, or when "
+                "you hold one on the parking map. "
+             << (row.session.has_value() ? "This car came in without a held bay, so look for it in the lot of the "
+                                           "gate it entered through."
+                                         : "Hold a bay on the parking map before you arrive and it will show here.")
+             << "</p>";
+    }
+    html << "<div class=\"actions-row\"><a class=\"btn secondary\" href=\"/member/vehicles\">Back to vehicles</a>"
+         << "<a class=\"btn secondary\" href=\"/parking\">Open the parking map</a></div></section>";
+
+    if (row.bay.has_value() && model.lot.has_value()) {
+        html << "<section class=\"panel\"><h2>The way to bay " << esc(row.bay->spotCode) << "</h2>"
+             << bayGuide(*model.lot, row.bay->spotId, vehicle.plateNumber()) << "</section>";
+    }
     return html.str();
 }
 

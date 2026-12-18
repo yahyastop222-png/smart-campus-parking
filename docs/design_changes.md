@@ -160,3 +160,52 @@ to other parts of the system (`Payment.processGatewayPayment` talked to the bank
 | `Payment.processGatewayPayment` | `PaymentService::pay`, `GatewayPaymentProcessor::process`, `Payment::complete` / `fail` |
 | `Payment.issueRefund` | `PaymentService::refund`, `Payment::applyRefund` |
 | `Payment.generateReceipt` | `Payment::generateReceipt` |
+
+## 9. Rules and pages added after the first build (18 December 2026)
+
+These came from a review of a second project that implements the same Phase 1 requirements. What was
+worth having was added here; every rule went into a model or a service, and every page is only a view.
+
+### New rules
+
+| Change | Now in | Reason | Tests |
+|---|---|---|---|
+| One stay per car: a car that is recorded as inside is refused at every entry gate (by plate, by permit QR code and by visitor QR code) until it leaves | `GateAccessService::openSessionOf`, `alreadyInsideReason`; `GateAccessService::handleVehicle`, `handleQrScan` | Before, the same plate could enter again and again without leaving. Each entry held another bay and made the reports count one car several times. The display now names the gate and the time of the entry that is still open. | `UC03_ACarAlreadyInsideCannotEnterAgainUntilItLeaves`, `UC03_1a_QrEntryIsRefusedOnceEveryCarOnThePermitIsInside`, `UC06_AVisitorCarStillInsideCannotEnterOnASecondPass` |
+| A missed exit can be corrected: the manual override may name a plate, and then it also closes that car's open entry record | `GateAccessService::manualOverride(gateId, officer, reason, plateNumber)` | A real exit camera can miss a car. Without a correction the car would be locked out for ever. Only a Security Officer can do it and it is written to the audit trail. | `UC03_5a_OverrideForANamedCarCorrectsAMissedExit` |
+| An offline gate cannot see the entry records, so it admits a listed plate as before, but still keeps only one open entry per car | `GateAccessService` offline branch | NFR3: the gate must keep working without the server. The record is kept consistent for when the link returns. | `UC03_3d_OfflineGateCannotSeeTheRecordSoItKeepsOneOpenEntry` |
+| Removing a vehicle says what happens to its permits. A permit that covers only that car ends with it; a permit that still covers another car is kept; an unpaid request and its cash reservation are withdrawn; a car that is inside cannot be removed | `VehicleService::removeVehicle` (returns `VehicleRemoval`), `PermitService::permitsEndedByRemoving`, `releaseVehicle`, `DigitalPermit::endEarly`, `PaymentService::withdrawPendingCash` | A permit must always keep at least one vehicle (US-06), so the old code refused to remove the only car of a permit and the member was stuck with it. The team chose: remove the car and end the permit. Time already paid for is refunded only by the Finance Officer (UC-09). | `UC01_RemovingAVehicleEndsThePermitThatCoveredOnlyThatVehicle`, `UC01_RemovingAVehicleKeepsAPermitThatStillCoversAnotherCar`, `UC01_AVehicleRecordedInsideTheCampusCannotBeRemoved`, `UC01_RemovingAVehicleWithdrawsItsUnpaidPermitAndTheCashRequest` |
+| The gate decision carries the bay it held, and a member can ask where a car is | `GateDecision::spot`, `ParkingSpaceService::spotHeldFor`, `ParkingLot::spotsPerRow` | UC-03 step 5 ("guide the driver to the spot") was only a sentence on the display. The model now gives the row and the place, and the views draw the way. | `FindMyCarKnowsTheBayHeldAtTheGate` |
+| A visitor pass cannot start in the past (15 minutes of tolerance), and its contact and plate are checked | `VisitorPass::createRequest`, `AppConfig::visitorLateRequestMinutes` | Audit finding 9. | `Audit09_...` |
+| A ticket needs a plate in the same format as a registered vehicle | `Violation`, `ViolationService::issueTicket`, `StringUtil` (`kPlateFormatMessage`) | Audit finding 10: any text of any length was accepted as a plate. | `Audit10_...` |
+| Two accounts cannot have the same university ID | `Schema.cpp` (unique index on `users.member_id`) | Audit finding 12. The e-mail was already unique; the ID was not. | `Audit12_...` |
+
+### The rule audit
+
+Twelve weaknesses were found in the other project. Each was checked against this code. Nine could not
+happen here because of how the model is built; three were real gaps and were closed. All twelve have a
+test in `tests/unit/RuleAuditTests.cpp`, so none can come back unnoticed.
+
+| No. | Weakness | Here | Test |
+|---|---|---|---|
+| 1 | An exit for a plate that never entered frees a space | Not possible: occupancy comes from the bay cameras, not from gate events (D7) | `Audit01_ExitOfACarThatNeverEnteredFreesNoSpace` |
+| 2 | A permit is not tied to its zone; a permit can be requested for the visitor zone | Not possible: `DigitalPermit::validatePass` checks the zone, and the visitor zone sells no permits | `Audit02_APermitIsTiedToItsZoneAndTheVisitorZoneSellsNone` |
+| 3 | A visitor QR code opens any gate | Not possible: `VisitorPass::validatePass` accepts visitor gates only | `Audit03_AVisitorPassOpensOnlyAVisitorGate` |
+| 4 | A waived fine still counts as an earlier offence | Not possible: only tickets that still stand are counted as earlier offences | `Audit04_AWaivedTicketIsNotCountedAsAnEarlierOffence` |
+| 5 | Repeat offences are counted per car, so a second car starts clean | Not possible: they are counted per owner | `Audit05_RepeatOffencesAreCountedPerOwnerAcrossAllTheirCars` |
+| 6 | Receipt numbers start again from 1 | Not possible: the receipt number is the payment id given by the database, which is never reused | `Audit06_ReceiptNumbersAreNeverRepeated` |
+| 7 | The log purge can be called without a permission check | Not possible: nobody can choose what is deleted. Housekeeping (by itself, or started from the simulator) applies `AccessLog::isEligibleForPurge` and nothing else | `Audit07_HousekeepingPurgesOnlyWhatTheRetentionRuleAllows` |
+| 8 | The gate's "camera online" flag is never read | Not possible: an unreadable plate never opens the barrier; the gate asks for the QR code | `Audit08_TheGateNeverGrantsEntryOnAPlateItCouldNotRead` |
+| 9 | A visitor pass accepts almost any contact, plate and start time | Partly true: a start time in the past was accepted. Fixed | `Audit09_AVisitorPassNeedsARealContactAValidPlateAndAVisitThatIsNotInThePast` |
+| 10 | A ticket accepts any text as the plate | True. Fixed | `Audit10_ATicketNeedsAPlateInTheSameFormatAsARegisteredVehicle` |
+| 11 | An appeal rejected late gives back a fine that is already overdue | Not possible: a rejected appeal starts a full new payment period | `Audit11_AnAppealRejectedLateGivesAFullNewPaymentPeriod` |
+| 12 | Two accounts can have the same university ID | True for the ID (the e-mail was already unique). Fixed with a unique index | `Audit12_TwoAccountsCannotShareOneUniversityIdOrEmail` |
+
+### New pages (views only)
+
+| Page | Now in | Note |
+|---|---|---|
+| Welcome page for someone who is not signed in: what the system does, live lot numbers, prices, fines, who it is for | `AuthController::home`, `welcomeLots`; `src/views/LandingViews.cpp`; `web/static/landing.css`, `landing.js` | The controller reads the numbers from `ParkingSpaceService`, `AdminService` and `ViolationService`; the page contains no rule. A signed-in user is still sent to the home page of their role. |
+| "Guide me to my bay" on the gate screen and "Find my car" under Vehicles | `views::bayGuide`, `views::findCarPage`, `VehicleController::find` | The drawing is made from the lot and the spot of the model. |
+| A livelier gate screen: the car drives up, the camera reads the plate, the arm lifts or stays down | `src/views/GateViews.cpp`, `web/static/style.css` | Presentation only. With "reduce motion" switched on in the operating system the pages show the final state without moving. |
+| Arabic mode | `web/static/i18n.js`, `web/static/i18n-ar.js`, `views::languageToggle` | The server always writes English. The browser rewrites the text and turns the layout right to left, so the second language cannot change a rule, a number or a test. |
+| `5 - Reset the website.bat` | project root | Stops the program, deletes the data and starts again. There is no reset button inside the website, so a visitor cannot wipe the data. |

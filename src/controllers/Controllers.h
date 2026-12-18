@@ -24,6 +24,7 @@ public:
 
 private:
     http::Response home(http::RequestContext& context);
+    http::Response welcomeLots(http::RequestContext& context);
     http::Response showLogin(http::RequestContext& context);
     http::Response login(http::RequestContext& context);
     http::Response logout(http::RequestContext& context);
@@ -55,6 +56,7 @@ public:
 
 private:
     http::Response list(http::RequestContext& context);
+    http::Response find(http::RequestContext& context);
     http::Response registerVehicle(http::RequestContext& context);
     http::Response update(http::RequestContext& context);
     http::Response remove(http::RequestContext& context);

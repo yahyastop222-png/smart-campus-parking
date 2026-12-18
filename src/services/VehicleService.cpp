@@ -5,9 +5,9 @@
 
 namespace scp {
 
-VehicleService::VehicleService(VehicleRepository& vehicles, PermitRepository& permits, UserRepository& users,
-                               AllowListSynchronizer& allowLists, const Clock& clock, const AppConfig& config)
-    : vehicles_(vehicles), permits_(permits), users_(users), allowLists_(allowLists), clock_(clock), config_(config) {}
+VehicleService::VehicleService(VehicleRepository& vehicles, UserRepository& users, AccessLogRepository& accessLogs,
+                               PermitService& permits, const Clock& clock, const AppConfig& config)
+    : vehicles_(vehicles), users_(users), accessLogs_(accessLogs), permits_(permits), clock_(clock), config_(config) {}
 
 Vehicle VehicleService::registerVehicle(Id ownerId, const std::string& plateNumber, const std::string& model,
                                         const std::string& color, const std::string& documentRef) {
@@ -62,17 +62,21 @@ Vehicle VehicleService::updateDetails(Id ownerId, const std::string& plateNumber
     return vehicle;
 }
 
-void VehicleService::removeVehicle(Id ownerId, const std::string& plateNumber) {
+VehicleRemoval VehicleService::removeVehicle(Id ownerId, const std::string& plateNumber) {
     const Vehicle vehicle = requireOwnedVehicle(ownerId, plateNumber);
-    for (const DigitalPermit& permit : permits_.findByPlate(vehicle.plateNumber())) {
-        const bool finished = permit.status() == PermitStatus::Expired || permit.status() == PermitStatus::Rejected;
-        if (!finished) {
-            throw ValidationError("Vehicle " + vehicle.plateNumber() +
-                                  " is linked to a permit that is still in use. Unlink it from the permit first.");
-        }
+
+    // A car that entered and has not left still has a bay and an open gate
+    // record. It leaves through a gate first, so both are closed properly.
+    if (accessLogs_.findOpenSession(vehicle.plateNumber()).has_value()) {
+        throw ValidationError("Vehicle " + vehicle.plateNumber() +
+                              " is recorded inside the campus. Drive it out through a gate first, then remove it.");
     }
+
+    VehicleRemoval removal;
+    removal.plate = vehicle.plateNumber();
+    removal.endedPermits = permits_.releaseVehicle(ownerId, vehicle.plateNumber());  // also updates the gates' lists
     vehicles_.remove(vehicle.plateNumber());
-    allowLists_.syncAllowLists();
+    return removal;
 }
 
 }  // namespace scp

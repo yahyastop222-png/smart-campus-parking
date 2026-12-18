@@ -61,7 +61,7 @@ to invite). Each person must accept the invitation e-mail.
 ## 5. Check the automatic build
 
 Open the **Actions** tab of the repository. The workflow *Build and test* starts by itself after
-every push. It builds the project and runs all 76 tests on Windows (with the Visual Studio compiler)
+every push. It builds the project and runs all 97 tests on Windows (with the Visual Studio compiler)
 and on Linux. A green tick means both passed; a red cross means something failed, and choosing the
 run shows the log.
 
@@ -110,10 +110,10 @@ the follow-up questions about it in the discussion, and repeats its manual test 
 
 | Area | Owner | Manual cases |
 |---|---|---|
-| 1. Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24 |
-| 2. Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19 |
+| 1. Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24, MT-28 |
+| 2. Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19, MT-27 |
 | 3. Violations, admin, finance, reports | Moaz Mostafa Mohamed Ahmed | MT-07, MT-08, MT-16, MT-20, MT-21, MT-22, MT-25 |
-| 4. Database, tests, build | Yahya Saleh Ibrahim Mohamed | MT-04, MT-23, MT-26, and the automated tests |
+| 4. Database, tests, build | Yahya Saleh Ibrahim Mohamed | MT-04, MT-23, MT-26, MT-29, and the automated tests |
 
 **The repository owner does this once:**
 

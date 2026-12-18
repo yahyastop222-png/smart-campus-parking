@@ -209,6 +209,11 @@ const std::vector<std::string>& schemaStatements() {
         R"sql(CREATE TABLE IF NOT EXISTS settings (
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL);)sql",
+
+        // One university ID belongs to one person. Staff rows leave member_id
+        // empty, so the rule covers campus members only.
+        R"sql(CREATE UNIQUE INDEX IF NOT EXISTS users_member_id_unique
+            ON users(member_id) WHERE member_id IS NOT NULL AND member_id <> '';)sql",
     };
     return statements;
 }

@@ -19,18 +19,24 @@
 
   // Live areas (see the end of this file). Their HTML as the server sent it is
   // kept before any animation class is added, to recognise an unchanged answer.
+  // (In Arabic mode i18n.js has already rewritten the page, and has kept the
+  // HTML it found in servedHtml for this comparison.)
   var liveAreas = document.querySelectorAll("[data-refresh-url]");
-  var servedHtml = Array.prototype.map.call(liveAreas, function (area) { return area.innerHTML; });
+  var servedHtml = Array.prototype.map.call(liveAreas, function (area) {
+    return typeof area.servedHtml === "string" ? area.servedHtml : area.innerHTML;
+  });
+  function translate(text) { return window.scpI18n ? window.scpI18n.text(text) : text; }
 
-  function lotName(element) {
+  // Lots and bays are followed by their data attributes, never by visible
+  // words: the words change with the language.
+  function lotKey(element) {
     var lot = element.closest(".lot");
-    var heading = lot ? lot.querySelector("h3") : null;
-    return heading ? heading.textContent : "";
+    return lot ? lot.getAttribute("data-lot") || "" : "";
   }
 
-  // The bay's title is "<spot code>, <status>"; the code is unique within its lot.
+  // The spot code is unique within its lot.
   function bayKey(bay) {
-    return lotName(bay) + "|" + (bay.getAttribute("title") || "").split(",")[0];
+    return lotKey(bay) + "|" + (bay.getAttribute("data-spot") || "");
   }
 
   function bayState(bay) {
@@ -44,7 +50,7 @@
   function readMap() {
     var map = { bays: {}, free: {} };
     document.querySelectorAll(".bay").forEach(function (bay) { map.bays[bayKey(bay)] = bayState(bay); });
-    document.querySelectorAll(".lot-free").forEach(function (badge) { map.free[lotName(badge)] = badge.textContent; });
+    document.querySelectorAll(".lot-free").forEach(function (badge) { map.free[lotKey(badge)] = badge.getAttribute("data-free"); });
     return map;
   }
 
@@ -87,8 +93,8 @@
         }
       });
       document.querySelectorAll(".lot-free").forEach(function (badge) {
-        var was = before.free[lotName(badge)];
-        if (was !== undefined && was !== badge.textContent) { badge.classList.add("bumped"); }
+        var was = before.free[lotKey(badge)];
+        if (was !== undefined && was !== badge.getAttribute("data-free")) { badge.classList.add("bumped"); }
       });
     }
     saveSnapshot(after);
@@ -119,13 +125,15 @@
   }
 
   if (!reduceMotion) {
-    // Figures count up from zero: whole numbers ("12") and money ("EGP 4,000.00").
+    // Figures count up from zero: whole numbers ("12") and money ("EGP 4,000.00",
+    // or the amount followed by the currency in Arabic mode).
     // Times ("14:00") and other text are left as they are.
     document.querySelectorAll(".figure b").forEach(function (figure) {
       var text = figure.textContent.trim();
-      var match = /^(EGP )?([\d,]+)(\.\d+)?$/.exec(text);
+      var match = /^([^\d:]*?)([\d,]+)(\.\d+)?([^\d:]*)$/.exec(text);
       if (!match) { return; }
       var prefix = match[1] || "";
+      var suffix = match[4] || "";
       var decimals = match[3] ? match[3].length - 1 : 0;
       var target = parseFloat(match[2].replace(/,/g, "") + (match[3] || ""));
       if (!(target > 0)) { return; }
@@ -135,10 +143,10 @@
         if (finished) { return; }
         if (start === null) { start = now; }
         var progress = Math.min((now - start) / COUNT_UP_MS, 1);
-        figure.textContent = prefix + formatAmount(target * (1 - Math.pow(1 - progress, 3)), decimals);
+        figure.textContent = prefix + formatAmount(target * (1 - Math.pow(1 - progress, 3)), decimals) + suffix;
         if (progress < 1) { window.requestAnimationFrame(step); } else { finished = true; figure.textContent = text; }
       };
-      figure.textContent = prefix + formatAmount(0, decimals);
+      figure.textContent = prefix + formatAmount(0, decimals) + suffix;
       window.requestAnimationFrame(step);
       // Safety net: a tab opened in the background gets no animation frames, but
       // the real number must still be there when someone looks.
@@ -157,6 +165,38 @@
       });
     });
   }
+
+  // Blocks that start below the window rise in when they are scrolled to,
+  // instead of all at once while nobody is looking at them.
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    var revealer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) { return; }
+        entry.target.classList.add("in");
+        revealer.unobserve(entry.target);
+      });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".main > *").forEach(function (block) {
+      if (block.getBoundingClientRect().top > window.innerHeight) {
+        block.classList.add("below");
+        revealer.observe(block);
+      }
+    });
+  }
+
+  // A pressed button sends out a ring from the place it was pressed.
+  var RIPPLE_MS = 600;
+  document.addEventListener("pointerdown", function (event) {
+    var button = event.target instanceof Element ? event.target.closest(".btn") : null;
+    if (!button || reduceMotion || button.disabled) { return; }
+    var box = button.getBoundingClientRect();
+    var ring = document.createElement("span");
+    ring.className = "ripple";
+    ring.style.left = event.clientX - box.left + "px";
+    ring.style.top = event.clientY - box.top + "px";
+    button.appendChild(ring);
+    setTimeout(function () { ring.remove(); }, RIPPLE_MS);
+  });
 
   // Leaving the page: style.css draws a yellow progress line while the next page
   // loads. Not for new tabs, in-page anchors or the CSV download (the page stays).
@@ -200,6 +240,7 @@
             }
             var before = readMap();
             area.innerHTML = html;
+            if (window.scpI18n) { window.scpI18n.apply(area); }
             animateChanges(before);
           })
           .catch(function () { /* the server is restarting; try again on the next tick */ });
@@ -225,7 +266,7 @@
     if (copy && navigator.clipboard) {
       navigator.clipboard.writeText(copy.getAttribute("data-copy")).then(function () {
         var original = copy.textContent;
-        copy.textContent = "Copied";
+        copy.textContent = translate("Copied");
         setTimeout(function () { copy.textContent = original; }, 1500);
       });
     }

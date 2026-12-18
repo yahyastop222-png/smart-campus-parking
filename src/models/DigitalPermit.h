@@ -38,6 +38,7 @@ struct DigitalPermitRecord {
 ///   PendingValidation --reject---> Rejected
 ///   Active --overdue fine--> Suspended --fine paid--> Active
 ///   Active/Suspended --end date reached--> Expired
+///   any permit still in use --given up by the member--> Rejected (pending) or Expired (running)
 ///
 /// ENCAPSULATION: the status can only change through the methods below, and each
 /// method refuses a transition the state diagram does not allow.
@@ -78,6 +79,11 @@ public:
     void expire();
     /// UC-02 "Renew Permit": an Active or Expired permit asks to be extended.
     void requestRenewal(PermitPlan plan, Money price);
+    /// The member gives the permit up before its end date, because its only
+    /// vehicle was removed from the account. A request that was still waiting for
+    /// validation or payment is withdrawn (-> Rejected); a running permit ends
+    /// today (-> Expired). Nothing stays payable. Phase 3 addition to STD-1.
+    void endEarly(const std::string& reason, TimePoint now);
 
     // --- Vehicles (US-06 "link a second car to my permit") ------------------
     /// Class diagram: linkToVehicle(plateNumber).

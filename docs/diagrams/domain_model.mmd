@@ -69,6 +69,7 @@ classDiagram
         +suspend(reason)
         +reinstate()
         +expire()
+        +endEarly(reason, now)
         +requestRenewal(plan, price)
         +linkVehicle(plate)
         +unlinkVehicle(plate)
@@ -109,6 +110,7 @@ classDiagram
         -int totalCapacity
         +availableSpotsCount() int
         +findClosestEmptySpot() ParkingSpot
+        +spotsPerRow() int
         +spotToHold(spotId) ParkingSpot
         +changeCapacity(newCapacity)
         +directionsTo(spot) string

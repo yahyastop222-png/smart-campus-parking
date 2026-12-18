@@ -201,4 +201,14 @@ std::optional<Payment> PaymentService::pendingCashFor(PayableType type, Id payab
     return std::nullopt;
 }
 
+bool PaymentService::withdrawPendingCash(PayableType type, Id payableId, const std::string& reason) {
+    std::optional<Payment> waiting = pendingCashFor(type, payableId);
+    if (!waiting.has_value()) {
+        return false;
+    }
+    waiting->fail(reason);
+    payments_.update(*waiting);
+    return true;
+}
+
 }  // namespace scp

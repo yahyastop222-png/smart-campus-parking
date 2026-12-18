@@ -12,7 +12,7 @@ Vehicle Vehicle::registerNew(Id ownerId, const std::string& plateNumber, const s
     const std::string plate = normalizePlate(plateNumber);
     if (!isValidPlateFormat(plate)) {
         // UC-01 4a: invalid plate format
-        throw ValidationError("Licence plate must be 2-3 letters followed by 3-4 digits, for example ABC1234.");
+        throw ValidationError(kPlateFormatMessage);
     }
     if (trim(model).empty() || trim(color).empty()) {
         throw ValidationError("Vehicle model and colour are required.");

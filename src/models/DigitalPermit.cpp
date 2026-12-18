@@ -147,6 +147,28 @@ void DigitalPermit::requestRenewal(PermitPlan plan, Money price) {
     amountDue_ = price;
 }
 
+void DigitalPermit::endEarly(const std::string& reason, TimePoint now) {
+    switch (status_) {
+        case PermitStatus::PendingValidation:
+        case PermitStatus::PendingPayment:
+            status_ = PermitStatus::Rejected;  // never became active
+            break;
+        case PermitStatus::Active:
+        case PermitStatus::Suspended:
+            status_ = PermitStatus::Expired;
+            setValidity(issueDate(), now);  // "Valid until" shows the day it really ended
+            break;
+        case PermitStatus::Expired:
+        case PermitStatus::Rejected:
+            throw InvalidStateTransitionError("This permit is already " + toLabel(status_) +
+                                              " and cannot be ended again.");
+    }
+    heldForReview_ = false;
+    pendingRenewalPlan_.reset();
+    amountDue_ = Money();
+    statusNote_ = reason;
+}
+
 void DigitalPermit::applyRenewal(TimePoint now) {
     plan_ = *pendingRenewalPlan_;
     pendingRenewalPlan_.reset();

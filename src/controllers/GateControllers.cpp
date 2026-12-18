@@ -110,8 +110,7 @@ http::Response ParkingController::live(http::RequestContext& context) {
         !app_.vehicles().vehiclesOf(context.user->id()).empty()) {
         controls.choosableLots = choosableLots(lots, activePermitZones(context));
     }
-    return http::Response::html(
-        views::lotsFragment(lots, normalizePlate(context.request.param("plate")), controls));
+    return http::Response::html(views::lotsFragment(lots, normalizePlate(context.request.param("plate")), controls));
 }
 
 http::Response ParkingController::navigate(http::RequestContext& context) {
@@ -312,6 +311,9 @@ http::Response GateAccessController::vehicleArrives(http::RequestContext& contex
         views::GatePageModel model = baseGateModel(app_, request);  // built now, so it lists the new event
         model.selectedGateId = gateId;
         model.decision = decision;
+        if (decision.spot.has_value()) {
+            model.guideLot = app_.parking().getLot(decision.spot->lotId);
+        }
         return page(context, "Gate", "/gate", views::gatePage(model));
     });
 }
@@ -335,6 +337,9 @@ http::Response GateAccessController::qrScanned(http::RequestContext& context) {
         views::GatePageModel model = baseGateModel(app_, request);
         model.selectedGateId = gateId;
         model.decision = decision;
+        if (decision.spot.has_value()) {
+            model.guideLot = app_.parking().getLot(decision.spot->lotId);
+        }
         return page(context, "Gate", "/gate", views::gatePage(model));
     });
 }

@@ -95,6 +95,7 @@ classDiagram
         +suspend(reason)
         +reinstate()
         +expire()
+        +endEarly(reason, now)
         +requestRenewal(plan, price)
         +linkVehicle(plate)
         +unlinkVehicle(plate)
@@ -135,6 +136,7 @@ classDiagram
         -int totalCapacity
         +availableSpotsCount() int
         +findClosestEmptySpot() ParkingSpot
+        +spotsPerRow() int
         +spotToHold(spotId) ParkingSpot
         +changeCapacity(newCapacity)
         +directionsTo(spot) string
@@ -277,7 +279,8 @@ classDiagram
     class GateAccessService {
         +handleVehicle(gate, direction, frame) GateDecision
         +handleQrScan(gate, direction, code, token) GateDecision
-        +manualOverride(gate, officer, reason) GateDecision
+        +manualOverride(gate, officer, reason, plate) GateDecision
+        +openSessionOf(plate) AccessLog
         +setGateOnline(gate, online)
     }
     class PermitService {
@@ -287,6 +290,8 @@ classDiagram
         +approveHeldRequest(permit, admin)
         +rejectHeldRequest(permit, admin, reason)
         +linkVehicle(member, permit, plate)
+        +permitsEndedByRemoving(member, plate) list
+        +releaseVehicle(member, plate) list
         +onPaymentCompleted(payment)
     }
     class VisitorPassService {
@@ -301,6 +306,7 @@ classDiagram
         +availability() list
         +reserveNearestSpot(zone, plate) ParkingSpot
         +reserveChosenSpot(lot, spot, plate) SpotAssignment
+        +spotHeldFor(plate) SpotAssignment
         +vehicleArrived(lot, plate) OccupancyUpdate
         +vehicleDeparted(lot, plate) OccupancyUpdate
         +releaseExpiredReservations()
@@ -316,11 +322,13 @@ classDiagram
         +pay(payable, method, token) Payment
         +confirmCashPayment(payment, officer)
         +refund(payment, amount, reason, officer) Refund
+        +withdrawPendingCash(payable, reason)
         +addListener(listener)
     }
     class VehicleService {
         +registerVehicle(owner, plate, model, color, document) Vehicle
-        +removeVehicle(owner, vehicle)
+        +removeVehicle(owner, plate) VehicleRemoval
+        +requireOwnedVehicle(owner, plate) Vehicle
     }
     class AuthService {
         +login(email, password) User

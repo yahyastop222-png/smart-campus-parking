@@ -8,7 +8,7 @@ namespace scp {
 
 VisitorPass VisitorPass::createRequest(const std::string& visitorName, const std::string& contact,
                                        const std::string& visitorPlate, TimePoint visitTime, TimePoint issuedAt,
-                                       Hours validity, const std::string& qrCodeData) {
+                                       Hours validity, Minutes lateAllowance, const std::string& qrCodeData) {
     // UC-05 3a: required fields must be present and well formed.
     const std::string name = trim(visitorName);
     const std::string cleanContact = trim(contact);
@@ -20,10 +20,12 @@ VisitorPass VisitorPass::createRequest(const std::string& visitorName, const std
         throw ValidationError("Enter a valid phone number or e-mail address so the pass can be sent to you.");
     }
     if (!isValidPlateFormat(plate)) {
-        throw ValidationError("Licence plate must be 2-3 letters followed by 3-4 digits, for example ABC1234.");
+        throw ValidationError(kPlateFormatMessage);
     }
-    if (visitTime + validity <= issuedAt) {
-        throw ValidationError("The visit time is in the past.");
+    // A pass is for a visit that has not happened yet. `lateAllowance` only covers
+    // the minutes spent filling in the form with "now" as the visit time.
+    if (visitTime + lateAllowance < issuedAt) {
+        throw ValidationError("The visit time is in the past. Choose the time you expect to arrive.");
     }
 
     VisitorPassRecord record;

@@ -123,6 +123,10 @@ std::string securityPage(const SecurityPageModel& model) {
          << selectOptions(gateOptions)
          << "</select></div><div class=\"field\"><label for=\"reason\">Reason</label><input type=\"text\" "
             "id=\"reason\" name=\"reason\" required placeholder=\"Barrier motor fault\"></div>"
+         << "<div class=\"field\"><label for=\"override-plate\">Plate of the car (optional)</label><input "
+            "type=\"text\" id=\"override-plate\" name=\"plate\" placeholder=\"ABC 1234\"><p class=\"hint\">Name the "
+            "car when the system still shows it inside although it has left. Its open entry is closed, so it can "
+            "enter again.</p></div>"
          << "<div><button class=\"btn secondary\">Open gate by hand</button></div></form>"
          << "<p class=\"muted small\" style=\"margin-top:.5rem\">Every override is written to the audit "
             "trail.</p></section></div></div>";

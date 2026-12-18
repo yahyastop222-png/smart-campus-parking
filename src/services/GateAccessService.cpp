@@ -2,6 +2,7 @@
 
 #include "common/Errors.h"
 #include "common/StringUtil.h"
+#include "common/TimeUtil.h"
 
 namespace scp {
 
@@ -92,6 +93,27 @@ PassCheckResult GateAccessService::findValidPermitFor(const std::string& plate, 
     return PassCheckResult::denied(reason);
 }
 
+std::optional<AccessLog> GateAccessService::openSessionOf(const std::string& plateNumber) const {
+    const std::string plate = normalizePlate(plateNumber);
+    return plate.empty() ? std::nullopt : accessLogs_.findOpenSession(plate);
+}
+
+std::string GateAccessService::alreadyInsideReason(const std::string& plate) const {
+    // One car is in one place: while its last entry has no exit, a second entry
+    // is refused. Otherwise the same car could open the gate again and again and
+    // take a new bay each time (team decision, 2026-12-18).
+    const std::optional<AccessLog> session = openSessionOf(plate);
+    if (!session.has_value()) {
+        return "";
+    }
+    const std::optional<Gate> enteredAt = gates_.findById(session->gateId());
+    return "Vehicle " + session->plateNumber() + " is already inside: it entered" +
+           (enteredAt.has_value() ? " through " + enteredAt->name() : std::string()) + " on " +
+           formatDateTime(session->entryTimestamp()) +
+           " and has not left. It must exit before it can enter again. If the car is not on campus, a Security "
+           "Officer can correct the record with a manual override.";
+}
+
 void GateAccessService::raiseSecurityAlert(GateDecision& decision, const std::string& title,
                                            const std::string& details) {
     decision.securityAlerts.push_back(title + ": " + details);
@@ -151,7 +173,10 @@ GateDecision GateAccessService::deny(const Scene& scene, GateDecision decision, 
 }
 
 GateDecision GateAccessService::admit(const Scene& scene, GateDecision decision) {
-    // A car that is still recorded as inside (a missed exit) gets its old session closed first.
+    // Online gates refuse a car that is still recorded inside before they get
+    // here (alreadyInsideReason). Only an offline gate can arrive with an open
+    // session: it cannot ask the server (UC-03 3d), so the old session is closed
+    // here and exactly one stays open for the car.
     std::optional<AccessLog> staleSession = accessLogs_.findOpenSession(decision.plate);
     if (staleSession.has_value()) {
         staleSession->recordExit(clock_.now());
@@ -164,6 +189,7 @@ GateDecision GateAccessService::admit(const Scene& scene, GateDecision decision)
         const std::optional<SpotAssignment> assignment = parking_.reserveNearestSpot(scene.lot.id(), decision.plate);
         if (assignment.has_value()) {
             decision.directions = assignment->directions;
+            decision.spot = assignment;
         }
     }
 
@@ -274,6 +300,11 @@ GateDecision GateAccessService::handleMemberEntryByPlate(const Scene& scene, Gat
                                " but the camera saw " + trim(reading.color + " " + reading.model) + ".");
     }
 
+    const std::string alreadyInside = alreadyInsideReason(reading.plate);
+    if (!alreadyInside.empty()) {
+        return deny(scene, decision, alreadyInside);
+    }
+
     const PassCheckResult permitCheck = findValidPermitFor(reading.plate, scene);
     if (!permitCheck.valid) {
         return deny(scene, decision, permitCheck.reason);  // 3c
@@ -339,6 +370,21 @@ GateDecision GateAccessService::handlePermitQr(const Scene& scene, GateDecision 
 
     alertOnOutstandingTickets(decision, violations_.outstandingForOwner(permit.ownerId()), decision.holderName);
 
+    // The code does not say which of the permit's cars is at the gate, so the
+    // entry is logged against the first one that is not already inside. If every
+    // car on the permit is inside, this is a second entry and it is refused.
+    std::string alreadyInside;
+    for (const std::string& plate : permit.vehiclePlates()) {
+        alreadyInside = alreadyInsideReason(plate);
+        if (alreadyInside.empty()) {
+            decision.plate = plate;
+            break;
+        }
+    }
+    if (!alreadyInside.empty()) {
+        return deny(scene, decision, alreadyInside);
+    }
+
     const PassCheckResult check = checkPass(permit, scene, PassCheckPurpose::GateEntry, "");
     if (!check.valid) {
         return deny(scene, decision, check.reason);
@@ -359,6 +405,10 @@ GateDecision GateAccessService::handleVisitorQr(const Scene& scene, GateDecision
         const PassCheckResult check = checkPass(pass, scene, PassCheckPurpose::GateEntry, pass.visitorPlate());
         if (!check.valid) {
             return deny(scene, decision, check.reason + " Request a new pass or contact Campus Security.");  // 2a
+        }
+        const std::string alreadyInside = alreadyInsideReason(pass.visitorPlate());
+        if (!alreadyInside.empty()) {
+            return deny(scene, decision, alreadyInside);  // the same car on an earlier pass that never left
         }
         if (scene.lot.isFull()) {
             return deny(scene, decision, scene.lot.name() + " is full.");
@@ -395,16 +445,34 @@ GateDecision GateAccessService::handleVisitorQr(const Scene& scene, GateDecision
 // Manual override and gate administration
 // ---------------------------------------------------------------------------
 
-GateDecision GateAccessService::manualOverride(Id gateId, const User& officer, const std::string& reason) {
+GateDecision GateAccessService::manualOverride(Id gateId, const User& officer, const std::string& reason,
+                                               const std::string& plateNumber) {
     if (officer.role() != UserRole::SecurityOfficer) {
         throw AuthorizationError("Only Security Officers can override a gate.");
     }
     if (trim(reason).empty()) {
         throw ValidationError("Give a reason for the manual override.");
     }
+    const std::string plate = normalizePlate(plateNumber);
+    if (!trim(plateNumber).empty() && !isValidPlateFormat(plate)) {
+        throw ValidationError(kPlateFormatMessage);
+    }
     const Scene scene = openScene(gateId);
-    GateDecision decision = newDecision(scene, GateDirection::Entry, ValidationMethod::ManualOverride, "MANUAL");
+    const TimePoint now = clock_.now();
+    GateDecision decision =
+        newDecision(scene, GateDirection::Entry, ValidationMethod::ManualOverride, plate.empty() ? "MANUAL" : plate);
     decision.holderName = officer.name();
+
+    // The officer is standing at the gate with the car, so a record that says the
+    // car is still inside from an earlier entry is wrong (a missed exit): close it.
+    bool closedStaleSession = false;
+    std::optional<AccessLog> staleSession = openSessionOf(plate);
+    if (staleSession.has_value()) {
+        staleSession->recordExit(now);
+        accessLogs_.update(*staleSession);
+        parking_.releaseSpotsHeldBy(plate);
+        closedStaleSession = true;
+    }
     decision.outcome = GateOutcome::Allowed;
     decision.barrierOpened = true;  // opened by hand
     decision.reason = "Manual override: " + trim(reason);
@@ -414,15 +482,18 @@ GateDecision GateAccessService::manualOverride(Id gateId, const User& officer, c
     record.gateId = scene.gate.id();
     record.lotId = scene.lot.id();
     record.direction = GateDirection::Entry;
-    record.entryTimestamp = clock_.now();
-    record.exitTimestamp = clock_.now();  // a single event, not an open parking session
+    record.entryTimestamp = now;
+    record.exitTimestamp = now;  // a single event, not an open parking session
     record.validationMethod = ValidationMethod::ManualOverride;
     record.granted = true;
-    record.note = "Override by " + officer.name() + ": " + trim(reason);
+    record.note = "Override by " + officer.name() + ": " + trim(reason) +
+                  (closedStaleSession ? " (closed the open entry record of " + plate + ")" : "");
     AccessLog log(record);
     accessLogs_.add(log);
 
-    audit_.record(officer, "Manual gate override", scene.gate.name() + ": " + trim(reason));
+    audit_.record(officer, "Manual gate override",
+                  scene.gate.name() + (plate.empty() ? "" : ", vehicle " + plate) + ": " + trim(reason) +
+                      (closedStaleSession ? " The car's open entry record was closed." : ""));
     stampTiming(scene, decision);
     return decision;
 }

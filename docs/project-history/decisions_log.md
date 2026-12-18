@@ -150,3 +150,45 @@ window (7 days) closes before a fine is due (14 days). Tests: 76 of 76 pass.
 | Browser tests on Windows | Python and Playwright installed. All 26 manual cases and all demo-script steps passed against the Visual Studio build. `docs/manual_testing.md` was regenerated from this run; the screenshots that showed old prices (permit, payments, reports) were replaced. |
 | Browser test fix | The report figures count up from zero as an animation, and the script had read one mid-count. The scripts now ask the browser for reduced motion, which the pages already honour, so they read final values. |
 | Portable copy | Now also carries the recap, the study slides (PDF), the discussion guide and the demo script in a `docs` folder. |
+
+### One stay per car, vehicle removal, rule audit, welcome page and Arabic (18 December 2026)
+
+Asked for after a second project with the same requirements had been extended and reviewed: bring
+what was fixed and added there into this project, keep this project's look, and be more ambitious
+with the design. Built with Claude Code and, at Yahya's request, committed and pushed the same day
+together with the items in the next section.
+
+| Item | Decision or result | Where |
+|---|---|---|
+| The same car entering twice | Refused while its entry record is open, by plate and by QR code. A Security Officer corrects a missed exit with a manual override that names the plate. An offline gate still admits a listed plate and keeps one open entry. | `GateAccessService`; MT-27 |
+| Removing a vehicle | **Team's choice:** remove the car and end a permit that covers only that car (no automatic refund; the Finance Officer can refund). A car that is inside cannot be removed. | `VehicleService::removeVehicle`, `PermitService::releaseVehicle`, `DigitalPermit::endEarly`; MT-28 |
+| Rule audit | The twelve weaknesses found in the other project were checked here: nine not possible, three fixed (visitor pass in the past, any text as the plate of a ticket, two accounts with one university ID). One test each. | `tests/unit/RuleAuditTests.cpp`; design_changes.md section 9 |
+| Welcome page | Shown at `/` to someone who is not signed in. Own design in this project's style (asphalt, lane line, parking-sign blue, number plates), not a copy of the other project's page. | `src/views/LandingViews.cpp`, `web/static/landing.css`, `landing.js` |
+| Way to the bay | "Guide me to my bay" on the gate screen and "Find my car" under Vehicles. | `views::bayGuide`, `findCarPage`, `ParkingSpaceService::spotHeldFor` |
+| Animations | More detailed gate scene and page motion; all of it is switched off by "reduce motion". | `web/static/style.css`, `app.js` |
+| Arabic | **Team's choice:** yes. A language button on every page; done in the browser only, so no rule and no test depends on the language. | `web/static/i18n.js`, `i18n-ar.js` |
+| Resetting | **Team's choice:** a double-click file only, no button in the website. | `5 - Reset the website.bat` |
+| Database | A unique index on the university ID was added. It is created when the program starts; a database that already holds two accounts with the same ID must be reset once (`5 - Reset the website.bat` or `--reset`). The demo data has no such accounts. | `Schema.cpp` |
+
+Checks on Windows (Visual Studio 2022 Build Tools, Release): zero warnings; 97 of 97 tests pass (76
+before; 9 new service tests, 12 audit tests); the include check passes; all 29 manual cases and every
+demo-script step pass in the scripted browser run, which was done on a separate copy of the program so
+the team's stored data was not touched. `docs/manual_testing.md` and the screenshots in
+`docs/screenshots/` were regenerated from that run. Arabic coverage was checked by opening every page
+reachable from the menus for each demo role and by running the 29 manual cases with the translator's
+report switched on; what is left in English is text that people typed (names, notes, car models).
+
+### Shorter study slides, team tables in the README, portable copy (18 December 2026)
+
+Asked for by Yahya after the additions above.
+
+| Item | Decision or result | Where |
+|---|---|---|
+| Study slides | Cut from 24 slides to 10, to be as short as possible and still easy to explain: the pitch and the numbers, what is graded and our answer, MVC, OOP, SOLID, the four core features, data and testing, what is new, ten practice questions, the demo route with the owners. The slides are now an HTML page in the project's style; a script prints the PDF and stops if a slide is too full. | `docs/study_deck.html`, `tools/make_study_deck.py`, `docs/study_deck.pdf` |
+| README | A team table (name and ID, as on the Phase 1 and Phase 2 cover pages), under it the assigned work of each member (area, what it covers, main code, manual cases), and a screenshot gallery with the new pages. | `README.md`, `docs/screenshots/` |
+| Portable copy | Rebuilt with the current program, the fifth start file, the welcome page and Arabic files, and the current documents. It is a zip outside the repository. | `SmartCampusParking-portable.zip` |
+| GCC | Built with GCC 15 on Windows (MSYS2) as a stand-in for the Linux build: one warning in a test (a loop that copied a string), fixed; zero warnings and 97 of 97 tests after that. | `tests/unit/RuleAuditTests.cpp` |
+
+Not done: the two class-diagram images in `docs/diagrams/` (`domain_model.png`,
+`services_and_interfaces.png`) were not redrawn; the `.mmd` text beside them and
+`refined_class_diagram.md` are current.

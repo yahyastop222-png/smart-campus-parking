@@ -1,4 +1,4 @@
-"""Runs the 26 manual test cases of docs/manual_testing.md in a real browser and records what the
+"""Runs the 29 manual test cases of docs/manual_testing.md in a real browser and records what the
 pages actually showed.
 
 WARNING: it starts the program with --reset, which deletes the data in the project's data/ folder.
@@ -11,6 +11,7 @@ Writes results/manual_results.json and results/screenshots/. Then run make_manua
 import argparse, json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")   # MT-29 prints an Arabic heading
 HERE = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 ap.add_argument("--exe", required=True, help="path to the built smart_campus_parking program")
@@ -39,6 +40,7 @@ try:
     ctx=b.new_context(viewport={"width":1360,"height":900}, reduced_motion="reduce")
     page=ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: d.accept())   # the "Remove vehicle ...?" question: answer OK
     def shot(name): page.screenshot(path=OUT+name+".png", full_page=True)
     def flash():
         f=page.locator(".flash"); return " / ".join(f.all_inner_texts()).strip() if f.count() else "(no message)"
@@ -65,10 +67,11 @@ try:
     # MT-01
     def mt01():
         d=gate_vehicle(G1,"ABC1234"); shot("mt01_gate_entry"); return d
-    run("MT-01", mt01)
-    # MT-13 denials
+    # MT-13 denials. They run first, while ABC1234 is still outside: a car that is recorded as
+    # inside is refused at every entry gate with "already inside" (MT-27), whatever its permit.
     run("MT-13a", lambda: gate_vehicle(G2,"ABC1234"))
     run("MT-13b", lambda: gate_vehicle(G1,"QQQ111"))
+    run("MT-01", mt01)
     run("MT-01-exit", lambda: gate_vehicle(G1,"ABC1234","EXIT"))
     # MT-02
     def mt02():
@@ -213,6 +216,24 @@ try:
         page.goto(BASE+"/admin/lots"); page.fill("#cap1","12"); page.click("#cap1 ~ button"); page.wait_for_load_state()
         return f"{a}  ==>  next arrival at that lot: {d}"
     run("MT-21", mt21)
+    # MT-27 one car cannot enter twice without leaving; Security can correct a missed exit
+    def mt27():
+        logout(); first=gate_vehicle(G1,"ABC1234"); shot("mt27_already_inside")
+        login("officer@campus.edu"); page.select_option("#gate", G1); page.fill("#reason","The exit camera missed the car"); page.fill("#override-plate","ABC1234")
+        page.click("text=Open gate by hand"); page.wait_for_load_state(); f=flash(); logout()
+        return f"second entry: {first}  ==>  override: {f}  ==>  entry after the correction: {gate_vehicle(G1,'ABC1234')}"
+    run("MT-27", mt27)
+    # MT-28 removing a vehicle
+    def mt28():
+        def remove(plate):
+            page.goto(BASE+"/member/vehicles"); page.click(f"form[action='/member/vehicles/{plate}/remove'] button"); page.wait_for_load_state(); return flash()
+        login("student@campus.edu"); page.goto(BASE+"/member/vehicles")
+        blocked=page.locator("td.actions button[disabled]").first; inside=f"Remove is switched off: {blocked.is_disabled()} ({blocked.get_attribute('title')})"; logout()
+        login("sara@campus.edu"); a=remove("XYZ111"); b=remove("XYZ987"); shot("mt28_vehicle_removed")
+        page.goto(BASE+"/member/permits"); chips=", ".join(page.locator(".chip").all_inner_texts()[:1]); logout()
+        login("admin@campus.edu")
+        return f"car inside the campus: {inside}  ==>  car without a permit: {a}  ==>  only car on a permit: {b}  ==>  permit status: {chips}"
+    run("MT-28", mt28)
     def mt25():
         page.goto(BASE+"/admin/reports"); shot("mt25_reports"); nums=" ".join(page.locator("main").inner_text().split())[:260]
         r=ctx.request.get(BASE+"/admin/reports.csv"); return f"page: {nums} ...  ==>  CSV: HTTP {r.status}, {r.headers.get('content-type')}, first line '{r.text().splitlines()[0]}'"
@@ -224,6 +245,16 @@ try:
         page.goto(BASE+"/simulator"); page.click("text=Back to real time"); page.wait_for_load_state()
         return f"log rows before: {before}  ==>  {f}  ==>  log rows after: {after}"
     run("MT-26", mt26)
+    # MT-29 welcome page and Arabic mode (signed out)
+    def mt29():
+        r=page.goto(BASE+"/"); words=lambda s: " ".join(page.inner_text(s).split())
+        en=f"HTTP {r.status}, heading '{words('h1')}', lots shown live: {page.locator('.l-lot').count()}"
+        page.click("[data-lang-toggle] >> nth=0"); page.wait_for_load_state(); page.wait_for_timeout(300)
+        ar=f"direction {page.get_attribute('html','dir')}, heading '{words('h1')}'"; shot("mt29_welcome_arabic")
+        page.goto(BASE+"/login"); login_ar=words("h1")
+        page.click("[data-lang-toggle] >> nth=0"); page.wait_for_load_state(); page.wait_for_timeout(300)
+        return f"{en}  ==>  after the language button: {ar}; sign-in page heading '{login_ar}'  ==>  after pressing it again: direction {page.get_attribute('html','dir') or 'ltr'}, heading '{words('h1')}'"
+    run("MT-29", mt29)
     b.close()
 finally:
     stop()

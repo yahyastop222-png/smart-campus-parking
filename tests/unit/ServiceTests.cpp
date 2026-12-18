@@ -120,15 +120,87 @@ TEST_F(ServiceTest, UC01_4c_RegistrationNeedsTheVehicleDocument) {
     EXPECT_TRUE(saved.isVerified());
 }
 
-TEST_F(ServiceTest, UC01_VehicleLinkedToARunningPermitCannotBeRemoved) {
+TEST_F(ServiceTest, UC01_RemovingAVehicleEndsThePermitThatCoveredOnlyThatVehicle) {
     const CampusMember omar = system.addStudent();
     system.registerCar(omar, "ABC1234");
     system.registerCar(omar, "ABC1235");
-    system.buyActivePermit(omar, {"ABC1234"});
+    system.registerCar(omar, "ABC1236");
+    const DigitalPermit permit = system.buyActivePermit(omar, {"ABC1234"});
+    ASSERT_EQ(app.permits().permitsEndedByRemoving(omar.id(), "ABC1234").size(), 1U) << "the page can warn first";
+    EXPECT_TRUE(app.permits().permitsEndedByRemoving(omar.id(), "ABC1235").empty());
 
+    // A car without a permit simply leaves the account.
+    EXPECT_TRUE(app.vehicles().removeVehicle(omar.id(), "ABC1235").endedPermits.empty());
+
+    // The sold car was the only one on the permit: the permit ends with it.
+    const VehicleRemoval removal = app.vehicles().removeVehicle(omar.id(), "abc 1234");
+    EXPECT_EQ(removal.plate, "ABC1234");
+    ASSERT_EQ(removal.endedPermits.size(), 1U);
+    const DigitalPermit ended = app.permits().getPermit(permit.id());
+    EXPECT_EQ(ended.status(), PermitStatus::Expired);
+    EXPECT_EQ(ended.expiryDate(), system.clock.now()) << "it ended today, not at its paid end date";
+    EXPECT_NE(ended.statusNote().find("ABC1234"), std::string::npos) << ended.statusNote();
+    EXPECT_TRUE(contains(system.inboxTitles(omar), "Permit ended"));
+    EXPECT_EQ(app.vehicles().vehiclesOf(omar.id()).size(), 1U) << "two of the three places are free again";
+
+    // The plate no longer opens the gate, and the ended permit cannot be renewed for it.
+    const GateDecision atGate =
+        app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Entry, TestSystem::frame("ABC1234"));
+    EXPECT_EQ(atGate.outcome, GateOutcome::Denied);
+    EXPECT_THROW(app.permits().requestRenewal(omar.id(), permit.id(), PermitPlan::Monthly), ValidationError);
+
+    // The member can register the new car and buy a permit for it straight away.
+    system.registerCar(omar, "NEW2026");
+    EXPECT_EQ(system.buyActivePermit(omar, {"NEW2026"}).status(), PermitStatus::Active);
+    EXPECT_THROW(app.vehicles().removeVehicle(omar.id(), "ZZZ999"), NotFoundError) << "not this member's car";
+}
+
+TEST_F(ServiceTest, UC01_RemovingAVehicleKeepsAPermitThatStillCoversAnotherCar) {
+    const CampusMember omar = system.addStudent();
+    system.registerCar(omar, "ABC1234");
+    system.registerCar(omar, "ABC1235");
+    const DigitalPermit permit = system.buyActivePermit(omar, {"ABC1234", "ABC1235"});
+
+    EXPECT_TRUE(app.vehicles().removeVehicle(omar.id(), "ABC1234").endedPermits.empty());
+
+    const DigitalPermit kept = app.permits().getPermit(permit.id());
+    EXPECT_EQ(kept.status(), PermitStatus::Active);
+    EXPECT_FALSE(kept.covers("ABC1234"));
+    EXPECT_TRUE(kept.covers("ABC1235"));
+    EXPECT_FALSE(contains(system.inboxTitles(omar), "Permit ended"));
+}
+
+TEST_F(ServiceTest, UC01_AVehicleRecordedInsideTheCampusCannotBeRemoved) {
+    const CampusMember omar = system.addStudent();
+    system.registerCar(omar, "ABC1234");
+    system.buyActivePermit(omar, {"ABC1234"});
+    const Id gateId = system.gateOf(ZoneType::Student);
+
+    app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
     EXPECT_THROW(app.vehicles().removeVehicle(omar.id(), "ABC1234"), ValidationError);
-    EXPECT_NO_THROW(app.vehicles().removeVehicle(omar.id(), "ABC1235"));
-    EXPECT_EQ(app.vehicles().vehiclesOf(omar.id()).size(), 1U);
+    EXPECT_EQ(app.vehicles().vehiclesOf(omar.id()).size(), 1U) << "nothing changed";
+
+    app.gate().handleVehicle(gateId, GateDirection::Exit, TestSystem::frame("ABC1234"));
+    EXPECT_NO_THROW(app.vehicles().removeVehicle(omar.id(), "ABC1234"));
+    EXPECT_FALSE(app.gate().openSessionOf("ABC1234").has_value());
+}
+
+TEST_F(ServiceTest, UC01_RemovingAVehicleWithdrawsItsUnpaidPermitAndTheCashRequest) {
+    const CampusMember omar = system.addStudent();
+    const std::unique_ptr<User> finance = system.addFinanceOfficer();
+    system.registerCar(omar, "ABC1234");
+    const DigitalPermit requested =
+        app.permits().requestPermit(omar.id(), ZoneType::Student, PermitPlan::Monthly, {"ABC1234"});
+    const Payment cash = app.payments().pay(requested, PaymentMethod::Cash, "");
+
+    app.vehicles().removeVehicle(omar.id(), "ABC1234");
+
+    const DigitalPermit withdrawn = app.permits().getPermit(requested.id());
+    EXPECT_EQ(withdrawn.status(), PermitStatus::Rejected) << "it never became active";
+    EXPECT_TRUE(withdrawn.amountDue().isZero());
+    EXPECT_TRUE(app.payments().pendingCashPayments().empty()) << "nothing is left waiting at the finance office";
+    EXPECT_EQ(app.payments().getPayment(cash.id()).status(), PaymentStatus::Failed);
+    EXPECT_THROW(app.payments().confirmCashPayment(cash.id(), *finance), ValidationError);
 }
 
 // --- UC-02 Purchase / Renew Digital Permit ------------------------------------
@@ -378,6 +450,155 @@ TEST_F(ServiceTest, UC03_ExitClosesTheSessionAndFreesTheSpot) {
     EXPECT_EQ(*system.logsFor("ABC1234").front().exitTimestamp(), system.clock.now());
 }
 
+TEST_F(ServiceTest, UC03_ACarAlreadyInsideCannotEnterAgainUntilItLeaves) {
+    const CampusMember student = system.addStudent();
+    system.registerCar(student, "ABC1234");
+    system.buyActivePermit(student, {"ABC1234"});
+    const Id gateId = system.gateOf(ZoneType::Student);
+    const int availableBefore = app.parking().availableInZone(ZoneType::Student);
+
+    const GateDecision first = app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
+    ASSERT_EQ(first.outcome, GateOutcome::Allowed) << first.reason;
+    ASSERT_TRUE(first.spot.has_value()) << "the held bay feeds 'Guide me to my bay'";
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore - 1);
+
+    // The same car asks again without having left: refused, and no second bay is taken.
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        const GateDecision again =
+            app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("abc 1234"));
+        EXPECT_EQ(again.outcome, GateOutcome::Denied);
+        EXPECT_FALSE(again.barrierOpened);
+        EXPECT_NE(again.reason.find("already inside"), std::string::npos) << again.reason;
+    }
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore - 1);
+    int openSessions = 0;
+    int refusals = 0;
+    for (const AccessLog& log : system.logsFor("ABC1234")) {
+        openSessions += log.isOpenSession() ? 1 : 0;
+        refusals += log.wasGranted() ? 0 : 1;
+    }
+    EXPECT_EQ(openSessions, 1) << "one car, one open entry";
+    EXPECT_EQ(refusals, 3) << "every refused attempt is logged";
+
+    // After a normal exit the car is welcome again.
+    app.gate().handleVehicle(gateId, GateDirection::Exit, TestSystem::frame("ABC1234"));
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore);
+    const GateDecision back = app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
+    EXPECT_EQ(back.outcome, GateOutcome::Allowed) << back.reason;
+}
+
+TEST_F(ServiceTest, UC03_1a_QrEntryIsRefusedOnceEveryCarOnThePermitIsInside) {
+    const CampusMember student = system.addStudent();
+    system.registerCar(student, "ABC1234");
+    system.registerCar(student, "ABC1235");
+    const DigitalPermit permit = system.buyActivePermit(student, {"ABC1234", "ABC1235"});
+    const Id gateId = system.gateOf(ZoneType::Student);
+
+    const GateDecision first = app.gate().handleQrScan(gateId, GateDirection::Entry, permit.qrCodeData());
+    const GateDecision second = app.gate().handleQrScan(gateId, GateDirection::Entry, permit.qrCodeData());
+    EXPECT_EQ(first.outcome, GateOutcome::Allowed) << first.reason;
+    EXPECT_EQ(second.outcome, GateOutcome::Allowed) << second.reason;
+    EXPECT_EQ(first.plate, "ABC1234");
+    EXPECT_EQ(second.plate, "ABC1235") << "the entry is logged against the car that is not inside yet";
+
+    const GateDecision third = app.gate().handleQrScan(gateId, GateDirection::Entry, permit.qrCodeData());
+    EXPECT_EQ(third.outcome, GateOutcome::Denied);
+    EXPECT_NE(third.reason.find("already inside"), std::string::npos) << third.reason;
+}
+
+TEST_F(ServiceTest, UC06_AVisitorCarStillInsideCannotEnterOnASecondPass) {
+    const Id gateId = system.gateOf(ZoneType::Visitor);
+    VisitorPassRequest request;
+    request.visitorName = "Nour";
+    request.contact = "nour@example.com";
+    request.plateNumber = "VIS100";
+    request.visitTime = system.clock.now();
+    const VisitorPass firstPass = app.visitorPasses().requestPass(request);
+    const VisitorPass secondPass = app.visitorPasses().requestPass(request);
+
+    EXPECT_EQ(app.gate().handleQrScan(gateId, GateDirection::Entry, firstPass.qrCodeData()).outcome,
+              GateOutcome::Allowed);
+    const GateDecision again = app.gate().handleQrScan(gateId, GateDirection::Entry, secondPass.qrCodeData());
+    EXPECT_EQ(again.outcome, GateOutcome::Denied);
+    EXPECT_NE(again.reason.find("already inside"), std::string::npos) << again.reason;
+    EXPECT_EQ(app.visitorPasses().getPass(secondPass.id()).status(), VisitorPassStatus::Issued)
+        << "the second pass is not used up by the refused attempt";
+}
+
+TEST_F(ServiceTest, UC03_5a_OverrideForANamedCarCorrectsAMissedExit) {
+    const CampusMember student = system.addStudent();
+    const std::unique_ptr<User> officer = system.addOfficer();
+    system.registerCar(student, "ABC1234");
+    system.buyActivePermit(student, {"ABC1234"});
+    const Id gateId = system.gateOf(ZoneType::Student);
+    const int availableBefore = app.parking().availableInZone(ZoneType::Student);
+
+    // The car entered, then left without the exit camera recording it.
+    app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
+    ASSERT_EQ(app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234")).outcome,
+              GateOutcome::Denied);
+
+    EXPECT_THROW(app.gate().manualOverride(gateId, *officer, "Missed exit", "not a plate"), ValidationError);
+    const GateDecision manual = app.gate().manualOverride(gateId, *officer, "Missed exit this morning", "abc 1234");
+    EXPECT_TRUE(manual.barrierOpened);
+    EXPECT_EQ(manual.plate, "ABC1234");
+    EXPECT_FALSE(app.gate().openSessionOf("ABC1234").has_value()) << "the wrong record is closed";
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore) << "and its bay is free again";
+    bool audited = false;
+    for (const AuditLog& entry : app.audit().trail()) {
+        audited = audited || entry.details.find("ABC1234") != std::string::npos;
+    }
+    EXPECT_TRUE(audited) << "the override names the car in the audit trail";
+
+    // From now on the plate camera lets the car in as usual.
+    EXPECT_EQ(app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234")).outcome,
+              GateOutcome::Allowed);
+}
+
+TEST_F(ServiceTest, UC03_3d_OfflineGateCannotSeeTheRecordSoItKeepsOneOpenEntry) {
+    const CampusMember student = system.addStudent();
+    system.registerCar(student, "ABC1234");
+    system.buyActivePermit(student, {"ABC1234"});
+    const Id gateId = system.gateOf(ZoneType::Student);
+    const int availableBefore = app.parking().availableInZone(ZoneType::Student);
+
+    app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
+    app.gate().setGateOnline(gateId, false);  // the gate can no longer ask the server who is inside
+
+    const GateDecision offline = app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("ABC1234"));
+    EXPECT_EQ(offline.outcome, GateOutcome::Allowed) << "an offline gate decides from its backup list alone";
+    int openSessions = 0;
+    for (const AccessLog& log : system.logsFor("ABC1234")) {
+        openSessions += log.isOpenSession() ? 1 : 0;
+    }
+    EXPECT_EQ(openSessions, 1) << "the earlier entry was closed, so the car is counted once";
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore - 1) << "and it holds one bay";
+}
+
+TEST_F(ServiceTest, FindMyCarKnowsTheBayHeldAtTheGate) {
+    const CampusMember student = system.addStudent();
+    system.registerCar(student, "ABC1234");
+    system.buyActivePermit(student, {"ABC1234"});
+    EXPECT_FALSE(app.parking().spotHeldFor("ABC1234").has_value());
+
+    const GateDecision entry =
+        app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Entry, TestSystem::frame("ABC1234"));
+    ASSERT_TRUE(entry.spot.has_value());
+    const std::optional<SpotAssignment> held = app.parking().spotHeldFor("abc-1234");
+    ASSERT_TRUE(held.has_value());
+    EXPECT_EQ(held->spotId, entry.spot->spotId);
+
+    // The bay camera sees the car park: the bay keeps the plate, so the owner can still find the car.
+    app.parking().vehicleArrived(held->lotId, held->spotId);
+    system.clock.advance(Hours(2));
+    app.maintenance().runAll();
+    ASSERT_TRUE(app.parking().spotHeldFor("ABC1234").has_value());
+    EXPECT_EQ(app.parking().spotHeldFor("ABC1234")->spotCode, entry.spot->spotCode);
+
+    app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Exit, TestSystem::frame("ABC1234"));
+    EXPECT_FALSE(app.parking().spotHeldFor("ABC1234").has_value());
+}
+
 TEST_F(ServiceTest, UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar) {
     const CampusMember student = system.addStudent();
     system.registerCar(student, "ABC1234");
@@ -413,8 +634,8 @@ TEST_F(ServiceTest, UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar) {
     EXPECT_EQ(app.parking().getLot(staffLot.id()).spot(elsewhere->spotId).status(), SpotStatus::Available);
 
     // At the gate the car keeps the spot it chose (UC-03 step 5).
-    const GateDecision entry = app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Entry,
-                                                        TestSystem::frame("ABC1234"));
+    const GateDecision entry =
+        app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Entry, TestSystem::frame("ABC1234"));
     EXPECT_EQ(entry.outcome, GateOutcome::Allowed) << entry.reason;
     EXPECT_NE(entry.directions.find(lot.spots().at(6).spotCode()), std::string::npos) << entry.directions;
 }
@@ -855,9 +1076,9 @@ TEST(ShowcaseDataTest, FullDemoRunsThroughTheRulesAndCoversEveryState) {
     for (const DigitalPermit& permit : app.permitRepository().findAll()) {
         permits.insert(permit.status());
     }
-    for (const PermitStatus status : {PermitStatus::Active, PermitStatus::Expired, PermitStatus::Suspended,
-                                      PermitStatus::PendingValidation, PermitStatus::PendingPayment,
-                                      PermitStatus::Rejected}) {
+    for (const PermitStatus status :
+         {PermitStatus::Active, PermitStatus::Expired, PermitStatus::Suspended, PermitStatus::PendingValidation,
+          PermitStatus::PendingPayment, PermitStatus::Rejected}) {
         EXPECT_EQ(permits.count(status), 1U) << "no permit is " << toLabel(status);
     }
 

@@ -19,6 +19,10 @@ std::string normalizePlate(const std::string& rawPlate);
 /// Prototype plate rule: 2 or 3 letters followed by 3 or 4 digits, after normalisation.
 bool isValidPlateFormat(const std::string& normalizedPlate);
 
+/// The sentence shown wherever a plate fails isValidPlateFormat(): vehicle
+/// registration, visitor passes and tickets all explain the rule the same way.
+extern const char* const kPlateFormatMessage;
+
 bool isValidEmail(const std::string& email);
 bool isValidPhone(const std::string& phone);
 

@@ -12,6 +12,11 @@ Violation Violation::detect(const std::string& plateNumber, std::optional<Id> ow
     if (plate.empty()) {
         throw ValidationError("A plate number is required to record a violation.");
     }
+    if (!isValidPlateFormat(plate)) {
+        // The same rule as vehicle registration (UC-01 4a), so a mistyped or
+        // overlong plate can never be stored on a ticket.
+        throw ValidationError(kPlateFormatMessage);
+    }
     if (trim(description).empty()) {
         // US-10 / UC-07 step 4: the officer must give textual reasoning.
         throw ValidationError("Describe what you observed before submitting the ticket.");

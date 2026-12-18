@@ -55,6 +55,27 @@ std::string notificationsPage(const std::vector<Notification>& inbox);
 std::string errorPage(int status, const std::string& title, const std::string& message, const std::string& homePath);
 
 // ---------------------------------------------------------------------------
+// Welcome page for people who are not signed in               (LandingViews.cpp)
+// ---------------------------------------------------------------------------
+struct LandingModel {
+    std::vector<LotAvailability> lots;  // live numbers
+    std::vector<std::pair<PermitPlan, Money>> permitPrices;
+    Money visitorHourlyRate;
+    std::vector<ViolationRule> fines;
+    int visitorGraceMinutes = 0;
+    int spotHoldMinutes = 0;
+    int maxVehicles = 0;
+    int fineDueDays = 0;
+    int appealWindowDays = 0;
+    int gateDecisionLimitMs = 0;
+    int occupancyUpdateLimitMs = 0;
+};
+/// The whole document: this page has its own frame, without the side navigation.
+std::string landingPage(const LandingModel& model);
+/// The live lot figures on the welcome page, refetched every 2 seconds.
+std::string landingLotsFragment(const std::vector<LotAvailability>& lots);
+
+// ---------------------------------------------------------------------------
 // Campus member                                                (MemberViews.cpp)
 // ---------------------------------------------------------------------------
 struct MemberOverviewModel {
@@ -67,7 +88,22 @@ struct MemberOverviewModel {
 };
 std::string memberOverviewPage(const MemberOverviewModel& model);
 
-std::string vehiclesPage(const std::vector<Vehicle>& vehicles, int maxVehicles);
+/// One registered vehicle with where it is now and what removing it would end.
+struct VehicleRow {
+    Vehicle vehicle;
+    std::optional<AccessLog> session;         // the open entry record, when the car is inside
+    std::string gateName;                     // the gate it entered through
+    std::optional<SpotAssignment> bay;        // the bay held for it or parked in
+    std::vector<DigitalPermit> permitsToEnd;  // permits that cover only this car
+};
+std::string vehiclesPage(const std::vector<VehicleRow>& rows, int maxVehicles);
+
+/// "Find my car": where one vehicle is, with the drawing of the way to its bay.
+struct FindCarModel {
+    VehicleRow row;
+    std::optional<ParkingLot> lot;  // the lot of row.bay
+};
+std::string findCarPage(const FindCarModel& model);
 
 struct PermitsPageModel {
     std::vector<DigitalPermit> permits;
@@ -124,6 +160,9 @@ struct MapControls {
 /// The lots drawn as painted bays.
 std::string lotsFragment(const std::vector<ParkingLot>& lots, const std::string& highlightPlate,
                          const MapControls& controls);
+/// A drawing of one lot with the way from its entrance to one bay, and the same
+/// way in words. Empty when the spot is not in the lot.
+std::string bayGuide(const ParkingLot& lot, Id spotId, const std::string& plate);
 /// The key under the map: what each colour and pattern of bay means.
 std::string mapLegend(bool withChoosable);
 struct ParkingPageModel {
@@ -163,6 +202,7 @@ struct GatePageModel {
     std::string plate, color, model, qrToken;  // what was typed
     bool plateReadable = true;
     std::optional<GateDecision> decision;
+    std::optional<ParkingLot> guideLot;  // the lot of decision->spot, for "Guide me to my bay"
     std::vector<AccessLog> recentLogs;
     NameMap gateNames;
 };

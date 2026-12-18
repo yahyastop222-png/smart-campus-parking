@@ -396,7 +396,10 @@ TEST_F(AcceptanceTest, AT08_RepeatViolatorWarningAtGateEntry) {
     // Security is alerted but entry is still allowed.
     EXPECT_EQ(decision.outcome, GateOutcome::Allowed) << decision.reason;
 
-    // Once the fine is overdue the permit is suspended and the gate denies entry (STD-1, AD-2).
+    // The car leaves at the end of the day (a car that is still recorded inside
+    // cannot enter a second time). Once the fine is overdue the permit is
+    // suspended and the gate denies entry (STD-1, AD-2).
+    app.gate().handleVehicle(gateId, GateDirection::Exit, TestSystem::frame("CAR0002"));
     system.clock.advance(days(15));
     const GateDecision later = app.gate().handleVehicle(gateId, GateDirection::Entry, TestSystem::frame("CAR0002"));
     EXPECT_EQ(later.outcome, GateOutcome::Denied);

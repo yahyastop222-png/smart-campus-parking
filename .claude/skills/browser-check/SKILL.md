@@ -1,6 +1,6 @@
 ---
 name: browser-check
-description: Run the Playwright end-to-end checks (demo script and/or the 26 manual test cases) against a fresh build and summarise the results.
+description: Run the Playwright end-to-end checks (demo script and/or the 29 manual test cases) against a fresh build and summarise the results.
 disable-model-invocation: true
 ---
 

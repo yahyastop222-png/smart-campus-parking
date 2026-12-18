@@ -39,6 +39,7 @@ struct GateDecision {
     std::string holderName;
     std::string reason;
     std::string directions;                   // route to the reserved spot (UC-03 step 5)
+    std::optional<SpotAssignment> spot;       // the bay held for the car: drawn by "Guide me to my bay"
     std::vector<std::string> securityAlerts;  // alerts pushed to Security Officers (UC-03 3b, AT-08)
     bool barrierOpened = false;
     bool barrierFault = false;  // UC-03 5a
@@ -74,7 +75,14 @@ public:
                               const std::string& gatewayToken = "");
 
     /// Use case "Override gate" (UC-03 5a): a Security Officer opens the gate by hand.
-    GateDecision manualOverride(Id gateId, const User& officer, const std::string& reason);
+    /// `plateNumber` is optional. When the officer names the car, the override is
+    /// logged against that plate and an entry record that still shows the car
+    /// inside is closed: this is how a missed exit is corrected.
+    GateDecision manualOverride(Id gateId, const User& officer, const std::string& reason,
+                                const std::string& plateNumber = "");
+
+    /// The granted entry of this car that has no exit yet: the car is on campus.
+    std::optional<AccessLog> openSessionOf(const std::string& plateNumber) const;
 
     std::vector<Gate> gates() const;
     /// False simulates "internet or server outage" at that gate (UC-03 3d).
@@ -100,6 +108,8 @@ private:
     PassCheckResult checkPass(const ParkingPass& pass, const Scene& scene, PassCheckPurpose purpose,
                               const std::string& plate) const;
     PassCheckResult findValidPermitFor(const std::string& plate, const Scene& scene) const;
+    /// Why this car may not enter again, or an empty string if it is not recorded inside.
+    std::string alreadyInsideReason(const std::string& plate) const;
 
     GateDecision handleOfflinePlate(const Scene& scene, GateDecision decision);
     GateDecision handleMemberEntryByPlate(const Scene& scene, GateDecision decision, const PlateReading& reading);

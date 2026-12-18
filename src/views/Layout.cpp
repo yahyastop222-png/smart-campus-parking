@@ -18,7 +18,7 @@ struct NavItem {
 /// The navigation entries each role sees.
 std::vector<NavItem> navigationFor(const User* user) {
     if (user == nullptr) {
-        return {{"/login", "Sign in"}};
+        return {{"/", "Welcome"}, {"/login", "Sign in"}};
     }
     switch (user->role()) {
         case UserRole::CampusMember:
@@ -55,13 +55,34 @@ std::string navLink(const NavItem& item, const std::string& activePath, const st
 
 }  // namespace
 
+std::string languageBootScript() {
+    return "<script>try{if(localStorage.getItem('scp-lang')==='ar'){var d=document.documentElement;d.lang='ar';"
+           "d.dir='rtl';d.className+=' i18n-wait';setTimeout(function(){d.classList.remove('i18n-wait')},1500)}}"
+           "catch(e){}</script>";
+}
+
+std::string pageScripts() {
+    // Order matters: the Arabic dictionary, then the translator, then the page behaviour.
+    return "<script src=\"/static/i18n-ar.js\"></script><script src=\"/static/i18n.js\"></script>"
+           "<script src=\"/static/app.js\"></script>";
+}
+
+std::string languageToggle() {
+    // The label is the name of the other language, written in that language.
+    // &#...; is "al-arabiya" in Arabic letters, kept as entities so this file stays ASCII.
+    return "<button type=\"button\" class=\"lang-toggle\" data-lang-toggle aria-label=\"Switch language\" "
+           "data-no-i18n><span aria-hidden=\"true\"></span><b lang=\"ar\">&#1575;&#1604;&#1593;&#1585;&#1576;&#1610;"
+           "&#1577;</b></button>";
+}
+
 std::string renderPage(const PageChrome& chrome, const std::string& body) {
     std::ostringstream html;
     html << "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
          << "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" << "<title>" << esc(chrome.title)
          << " - Smart Campus Parking</title>"
          << "<link rel=\"icon\" type=\"image/svg+xml\" href=\"/static/favicon.svg\">"
-         << "<link rel=\"stylesheet\" href=\"/static/style.css\"></head><body><div class=\"frame\">";
+         << "<link rel=\"stylesheet\" href=\"/static/style.css\">" << languageBootScript()
+         << "</head><body><div class=\"frame\">";
 
     // --- Side strip ---------------------------------------------------------
     html << "<aside class=\"side\"><a class=\"brand\" href=\"/\"><span class=\"brand-sign\" "
@@ -87,11 +108,12 @@ std::string renderPage(const PageChrome& chrome, const std::string& body) {
          << navLink({"/visitor", "Visitor pass"}, chrome.activePath)
          << "</ul><p class=\"nav-group\">Simulated hardware</p><ul class=\"nav\">"
          << navLink({"/gate", "Gate"}, chrome.activePath)
-         << navLink({"/simulator", "Cameras, clock and devices"}, chrome.activePath) << "</ul></nav>";
+         << navLink({"/simulator", "Cameras, clock and devices"}, chrome.activePath) << "</ul></nav>"
+         << "<div class=\"side-foot\">" << languageToggle();
     if (chrome.user != nullptr) {
         html << "<form method=\"post\" action=\"/logout\"><button class=\"btn secondary\">Sign out</button></form>";
     }
-    html << "</aside>";
+    html << "</div></aside>";
 
     // --- Content --------------------------------------------------------------
     html << "<main class=\"main\">";
@@ -102,7 +124,7 @@ std::string renderPage(const PageChrome& chrome, const std::string& body) {
         html << "<div class=\"flash " << esc(chrome.flashKind) << "\" role=\"status\">" << esc(chrome.flashMessage)
              << "</div>";
     }
-    html << body << "</main></div><script src=\"/static/app.js\"></script></body></html>";
+    html << body << "</main></div>" << pageScripts() << "</body></html>";
     return html.str();
 }
 

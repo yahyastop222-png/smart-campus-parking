@@ -26,10 +26,11 @@ A good habit for every answer: **say the idea in one sentence, then open the fil
 architecture. The model is our Phase 2 class diagram refined with SOLID; data is stored in a SQLite
 database file; the interface is a set of web pages served by the program itself, so it runs in any
 browser. Cameras, barriers and the payment provider are simulated behind interfaces. All eight
-acceptance tests from Phase 2 are automated with GoogleTest, and there are 76 automated tests in
+acceptance tests from Phase 2 are automated with GoogleTest, and there are 97 automated tests in
 total."
 
-Numbers worth remembering: about 15,000 lines of program code and 1,900 lines of tests, 76 tests, 12
+Numbers worth remembering: about 16,600 lines of program code (C++, style sheets and scripts) and
+2,100 lines of tests, 97 tests, 12
 controllers, 11 service classes, 15 repository interfaces, 4 user roles, 20 database tables.
 
 ## 2. MVC architecture (20 points, with OOP)
@@ -172,14 +173,15 @@ The grading sheet names four: accounts, permits, space allocation and status, vi
 
 | Feature | What to show | Service | Phase 2 |
 |---|---|---|---|
-| **Managing user accounts** | Sign in as each role (each lands on a different page); edit profile; change password; register a vehicle with a document | `AuthService`, `VehicleService` | UC-01, AT-04 |
+| **Managing user accounts** | Sign in as each role (each lands on a different page); edit profile; change password; register a vehicle with a document; remove a vehicle (a permit that covers only that car ends with it) | `AuthService`, `VehicleService` | UC-01, AT-04 |
 | **Permits** | Request, pay (gateway or cash), QR code, renew, link a second car; expiry; suspension when a fine is overdue | `PermitService`, `PaymentService` | UC-02, STD-1, AT-03 |
-| **Space allocation and status** | Live free counts; click a free bay or "Hold the nearest spot"; a camera event changes the map within seconds; out of service | `ParkingSpaceService` | STD-2, AD-3, AT-06 |
+| **Space allocation and status** | Live free counts; click a free bay or "Hold the nearest spot"; a camera event changes the map within seconds; out of service; "Guide me to my bay" at the gate and "Find my car" under Vehicles | `ParkingSpaceService` | STD-2, AD-3, AT-06 |
 | **Violations and fines** | Officer checks a plate, issues a ticket with a photo; fine from the rulebook; owner pays or appeals; admin decides | `ViolationService`, `FinePolicy` | UC-07, UC-04, STD-3, AT-07, AT-08 |
 
-Beyond the four: gate entry and exit with QR and offline fallback (UC-03), visitor passes with fee by
-time (UC-05, UC-06), prices and capacity (UC-08), refunds (UC-09), reports (US-12), notifications,
-audit trail, 30-day log purge.
+Beyond the four: gate entry and exit with QR and offline fallback (UC-03), one stay per car (a car
+that is inside cannot enter again until it leaves), visitor passes with fee by time (UC-05, UC-06),
+prices and capacity (UC-08), refunds (UC-09), reports (US-12), notifications, audit trail, 30-day log
+purge, a welcome page for people who are not signed in, and an Arabic mode.
 
 ## 7. Data management (5 points)
 
@@ -201,17 +203,19 @@ audit trail, 30-day log purge.
 
 ## 8. Testing
 
-**Manual testing** (required): 26 cases in [manual_testing.md](manual_testing.md), one per acceptance
-test plus the main exception flows, each with steps, expected and actual result.
+**Manual testing** (required): 29 cases in [manual_testing.md](manual_testing.md), one per acceptance
+test plus the main exception flows and the later additions, each with steps, expected and actual
+result.
 
 **Automated testing** (bonus, +10): the sheet asks for at least 3 acceptance tests with a standard
-framework. We automated **all 8** with **GoogleTest**, the standard C++ framework, plus 62 more.
+framework. We automated **all 8** with **GoogleTest**, the standard C++ framework, plus 89 more.
 
 | File | Count | Purpose |
 |---|---|---|
 | `tests/acceptance/AcceptanceTests.cpp` | 8 | AT-01 to AT-08, each with the acceptance criteria quoted in a comment |
-| `tests/unit/ModelTests.cpp` | 24 | One class at a time: state diagrams, money, validation, password hashing |
-| `tests/unit/ServiceTests.cpp` | 38 | Fee strategies, fine policy, and the use-case exception flows through the services |
+| `tests/unit/ModelTests.cpp` | 25 | One class at a time: state diagrams, money, validation, password hashing |
+| `tests/unit/ServiceTests.cpp` | 52 | Fee strategies, fine policy, and the use-case exception flows through the services, including one stay per car and removing a vehicle |
+| `tests/unit/RuleAuditTests.cpp` | 12 | One test for each weakness found in a review of a similar system (list in design_changes.md, section 9) |
 
 **How a test is built** (open `tests/support/TestSystem.h`):
 
@@ -348,6 +352,48 @@ design_decisions.md). Writing code forced us to choose.
 **Q22. How did you divide the work?**
 Answer truthfully from your own commit history; see section 12 for the areas.
 
+**Q23. What stops the same car from entering twice?**
+`GateAccessService` looks for an entry record of that plate with no exit time
+(`openSessionOf`). If there is one, entry is denied and the display says through which gate and when
+the car came in. This holds for the plate, the permit QR code and a visitor QR code. Exits are never
+blocked. If an exit camera really missed a car, a Security Officer opens the gate by hand and names
+the plate; that closes the record and is written to the audit trail. It is a business rule, so it is
+in the service, not in the gate page.
+
+**Q24. What happens to a permit when its vehicle is removed?**
+`VehicleService::removeVehicle` asks `PermitService` to release the car. A permit that still covers
+another car just loses the link. A permit that covered only this car is ended
+(`DigitalPermit::endEarly`), because a permit never exists without a vehicle; an unpaid request and
+its cash reservation are withdrawn. A car that is inside the campus cannot be removed. The page asks
+first and says which permit will end; the answer comes from the same service call
+(`permitsEndedByRemoving`), so the question and the result cannot disagree.
+
+**Q25. How does the Arabic mode work? Does it break MVC?**
+No. The server writes every page in English, exactly as before. In the browser,
+`web/static/i18n.js` takes the data out of each sentence (plates, dates, amounts, codes), looks the
+remaining sentence up in a dictionary (`i18n-ar.js`), puts the data back and turns the page right to
+left. The model, the services, the C++ views and the tests know nothing about it, so a translation
+can never change a rule or a number. What it cannot translate (a name, a typed note, a sentence
+missing from the dictionary) stays as it was.
+
+**Q26. What is the welcome page, and where do its numbers come from?**
+A page for someone who is not signed in. `AuthController::home` reads the free spaces from
+`ParkingSpaceService`, the prices from `AdminService` and the fines from `ViolationService`, and
+gives them to `views::landingPage`. It is one more view over the same model; a signed-in user is
+still sent to the home page of their role.
+
+**Q27. Why is there no reset button in the website?**
+Anyone who can open the pages could press it, and in `--lan` mode that is everyone on the Wi-Fi.
+Resetting is done on the computer that runs the program: `5 - Reset the website.bat` stops the
+program, deletes the data and starts it again.
+
+**Q28. What was the "rule audit"?**
+Twelve rule mistakes were found in another implementation of the same requirements. We checked each
+against our code: nine could not happen here because of the design (for example, occupancy comes from
+the bay cameras, so an exit for a car that never entered frees nothing), three were real gaps and
+were fixed (a visitor pass for a time in the past, any text accepted as the plate on a ticket, two
+accounts with one university ID). All twelve have a test in `RuleAuditTests.cpp`.
+
 ## 12. Who should know what
 
 Everyone should be able to answer sections 1 to 4. Beyond that, the depth is split so that any
@@ -355,12 +401,14 @@ follow-up question has an owner (agreed by the team on 18 December 2026):
 
 | Area | Owner | Files to know well | Manual cases to repeat |
 |---|---|---|---|
-| Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24 |
-| Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19 |
+| Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24, MT-28 |
+| Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19, MT-27 |
 | Violations, admin, finance, reports | Moaz Mostafa Mohamed Ahmed | `ViolationService`, `FinePolicy`, `AdminService`, `ReportService`, `Violation`, `Appeal`, `StaffControllers.cpp`, `ViolationController.cpp` | MT-07, MT-08, MT-16, MT-20, MT-21, MT-22, MT-25 |
-| Database, tests, build | Yahya Saleh Ibrahim Mohamed | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` | MT-04, MT-23, MT-26, plus the 76 automated tests |
+| Database, tests, build | Yahya Saleh Ibrahim Mohamed | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` | MT-04, MT-23, MT-26, MT-29, plus the 97 automated tests |
 
-The gate cases are short (one or two clicks each), which is why that list is the longest. Some cases
+The gate cases are short (one or two clicks each), which is why that list is the longest. MT-27 to
+MT-29 were added after the team agreed the split and were placed by area; move them if the team
+prefers. Some cases
 need an earlier one first (the *Preconditions* row of each case in
 [manual_testing.md](manual_testing.md) says which); start from `--reset` and do those steps too.
 How to set this up on GitHub: section 8 of [github_setup.md](github_setup.md).

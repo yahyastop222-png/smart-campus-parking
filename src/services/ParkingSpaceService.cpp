@@ -165,6 +165,16 @@ OccupancyUpdate ParkingSpaceService::vehicleDeparted(Id lotId, Id spotId) {
     return applyCameraEvent(lotId, spotId, false);
 }
 
+std::optional<SpotAssignment> ParkingSpaceService::spotHeldFor(const std::string& plate) const {
+    for (ParkingLot& lot : lots_.findAll()) {
+        const ParkingSpot* spot = lot.findSpotHeldFor(plate);
+        if (spot != nullptr) {
+            return assignmentFor(lot, *spot, clock_.now());
+        }
+    }
+    return std::nullopt;
+}
+
 void ParkingSpaceService::releaseSpotsHeldBy(const std::string& plate) {
     for (ParkingLot& lot : lots_.findAll()) {
         ParkingSpot* spot = lot.findSpotHeldFor(plate);

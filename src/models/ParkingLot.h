@@ -65,6 +65,9 @@ public:
 
     /// Human-readable route to a spot, shown after the gate opens (UC-03 step 5).
     std::string directionsTo(const ParkingSpot& target) const;
+    /// Bays painted side by side in one row. Spot positions count along the rows,
+    /// so the map and the route drawing use the same layout as directionsTo().
+    static int spotsPerRow();
 
 private:
     int countByStatus(SpotStatus status) const;

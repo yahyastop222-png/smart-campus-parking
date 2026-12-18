@@ -22,6 +22,8 @@ with sync_playwright() as p:
         page.goto(BASE+"/gate"); page.select_option("#gate1",g); page.select_option("#dir1",d); page.fill("#plate",plate)
         if unread: page.check("input[name=unreadable]")
         page.click("text=Send vehicle to the gate"); page.wait_for_load_state(); return disp()
+    # Before Part 1: a signed-out visitor gets the welcome page, with the lots shown live
+    r=page.goto(BASE+"/"); check(r.status==200 and page.locator(".l-lot").count()==4,"P0.1 welcome page with "+str(page.locator(".l-lot").count())+" lots")
     # Part 1
     login("sara@campus.edu"); check(page.url.endswith("/member"),"P1.1 Sara lands on her home page")
     page.goto(BASE+"/member/vehicles"); page.fill("#plate","XYZ 987"); page.fill("#model","Kia Rio"); page.fill("#color","White"); page.click("form[action='/member/vehicles'] button.btn"); page.wait_for_load_state()
@@ -37,7 +39,9 @@ with sync_playwright() as p:
     d=gate("1","XYZ987","EXIT"); check("Exit granted" in d,"P2.2 "+d)
     d=gate("1","XYZ987",unread=True); check("Scan your QR code" in d,"P2.3 "+d)
     page.fill("#qr",qr); page.click("text=Scan code"); page.wait_for_load_state(); d=disp(); check("Access granted" in d and "QR code" in d,"P2.4 "+d)
-    d=gate("2","XYZ987"); check("Access denied" in d and "Staff zone" in d,"P2.5 "+d)
+    d=gate("1","XYZ987"); check("Access denied" in d and "already inside" in d,"P2.5 "+d)
+    d=gate("1","XYZ987","EXIT"); check("Exit granted" in d,"P2.6 "+d)
+    d=gate("2","XYZ987"); check("Access denied" in d and "Staff zone" in d,"P2.7 "+d)
     # Part 3
     login("officer@campus.edu"); page.fill("input[name=plate]","ABC 1234"); page.select_option("select[name=lot]",label="Staff Lot B"); page.click("text=Check vehicle"); page.wait_for_load_state()
     check("Invalid" in page.locator(".verdict").inner_text(),"P3.2 "+" ".join(page.locator(".verdict").inner_text().split()))

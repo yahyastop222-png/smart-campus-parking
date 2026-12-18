@@ -1,3 +1,6 @@
+#include <string>
+
+#include "common/StringUtil.h"
 #include "controllers/Controllers.h"
 #include "views/Views.h"
 
@@ -112,10 +115,13 @@ http::Response ViolationController::issuedTickets(http::RequestContext& context)
 http::Response ViolationController::overrideGate(http::RequestContext& context) {
     const User& officer = requireRole(context, UserRole::SecurityOfficer);
     return attempt(context, "/security", [&] {
-        const GateDecision decision =
-            app_.gate().manualOverride(formId(context.request, "gate"), officer, context.request.param("reason"));
+        const GateDecision decision = app_.gate().manualOverride(
+            formId(context.request, "gate"), officer, context.request.param("reason"), context.request.param("plate"));
+        const std::string plate = normalizePlate(context.request.param("plate"));
         return done(context, "/security",
-                    decision.gateName + " was opened by hand. The override is in the audit trail.");
+                    decision.gateName + " was opened by hand" +
+                        (plate.empty() ? std::string() : " for " + plate + "; its open entry record is closed") +
+                        ". The override is in the audit trail.");
     });
 }
 
