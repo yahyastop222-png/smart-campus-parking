@@ -110,3 +110,13 @@ Tests after these additions: 74 of 74 pass (new: `ParkingLotTest.DriverCanChoose
 `UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar`,
 `UC05_VisitorChoosesASpotInTheVisitorLotWhileThePassIsValid`,
 `ShowcaseDataTest.FullDemoRunsThroughTheRulesAndCoversEveryState`).
+
+### Monthly permit price (18 December 2026)
+
+The team noticed that 12 monthly permits (12 x EGP 300 = 3,600) cost less than the annual permit
+(EGP 4,000), so nobody would buy the annual one. A two-year plan was considered and dropped. Decision:
+**monthly EGP 800**; annual stays EGP 4,000 and weekly EGP 100. A year of monthly permits now costs
+EGP 9,600. Changed in `DemoDataSeeder.cpp`; new test
+`UC02_AnnualPermitCostsLessThanTwelveMonthlyPermits`; manual cases MT-03, MT-11 and MT-22 repeated
+with the new price. Tests: 75 of 75 pass. Existing data keeps the old price until the program is
+started with clean or full demo data (or the Parking Admin changes it on **Fees and fines**).

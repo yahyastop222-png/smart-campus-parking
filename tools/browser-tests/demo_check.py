@@ -28,7 +28,7 @@ with sync_playwright() as p:
     check("document" in flash(),"P1.2 "+flash())
     page.fill("#plate","XYZ 987"); page.fill("#model","Kia Rio"); page.fill("#color","White"); page.set_input_files("#document",S+"registration.pdf"); page.click("form[action='/member/vehicles'] button.btn"); page.wait_for_load_state()
     check("registered" in flash(),"P1.3 "+flash())
-    page.goto(BASE+"/member/permits"); page.click("text=Request permit"); page.wait_for_load_state(); check("EGP 300.00" in page.inner_text("h1"),"P1.4 "+page.inner_text("h1"))
+    page.goto(BASE+"/member/permits"); page.click("text=Request permit"); page.wait_for_load_state(); check("EGP 800.00" in page.inner_text("h1"),"P1.4 "+page.inner_text("h1"))
     page.click("text=Provider declines"); page.wait_for_load_state(); check("not completed" in flash(),"P1.5 "+flash())
     page.click("text=Provider approves"); page.wait_for_load_state(); check("approved" in flash() and page.locator(".qr svg").count()==1,"P1.6 "+flash())
     qr=page.locator(".qr code").first.inner_text(); logout()

@@ -30,7 +30,7 @@ seconds.
 | 1 | Tab A: sign in as `sara@campus.edu`. | "Sara is a student with no car registered. Each role lands on its own home page; that is `User::homePath()`, a virtual function." |
 | 2 | **Vehicles**: plate `XYZ 987`, a model and colour. Choose **Register vehicle** without a document. | "The system refuses: UC-01 exception 4c, missing document." |
 | 3 | Add the PDF and register again. | "Now it is saved. The plate format and duplicates were checked by `VehicleService`." |
-| 4 | **Permits**: Student zone, Monthly, **Request permit**. | "The request was validated automatically, so it goes straight to payment: EGP 300." |
+| 4 | **Permits**: Student zone, Monthly, **Request permit**. | "The request was validated automatically, so it goes straight to payment: EGP 800." |
 | 5 | Choose **Provider declines**. | "This panel stands in for the payment provider's own page. A decline leaves the permit unpaid; UC-02 5a." |
 | 6 | Choose **Provider approves**. | "The permit is now Active and has a QR code as backup for the gate. Notice we never typed a card number: the program only receives a token. That is NFR4." |
 
@@ -104,7 +104,7 @@ seconds.
 | Cash and refunds (UC-09) | As `faculty@campus.edu` request a Staff annual permit (EGP 4,000), **I will pay in cash**. As `finance@campus.edu`: **Cash received**; then refund part of a payment under **Payments and refunds**. | "Cash is a second payment processor. Refunds are partial or full and can never exceed what was paid." |
 | Role protection | As the finance officer type `/admin` in the address bar. | "Every page checks the role: 403 Not allowed." |
 | Data persists | Stop and restart the program; sign in again. | "Everything is in the SQLite file." |
-| Tests | Run `scp_tests` in Visual Studio. | "74 tests, including all eight acceptance tests, in about a second." |
+| Tests | Run `scp_tests` in Visual Studio. | "75 tests, including all eight acceptance tests, in about a second." |
 
 ## Closing sentence
 

@@ -81,7 +81,7 @@ approved them before the build, except the one marked "not confirmed".
 | Value | Chosen | Source |
 |---|---|---|
 | Currency | EGP | Team |
-| Permit prices | Weekly EGP 100, Monthly EGP 300, Annual EGP 4,000, same in every zone | Team set the annual price; the others are defaults the team accepted |
+| Permit prices | Weekly EGP 100, Monthly EGP 800, Annual EGP 4,000, same in every zone | Team set the annual price. Monthly was EGP 300 until 18 December 2026; the team raised it to 800 because 12 monthly permits (EGP 3,600) cost less than the annual one, and now cost EGP 9,600. Weekly is a default the team accepted. |
 | Visitor rate | EGP 10 per hour, charged by the minute | Default accepted by the team; AT-05 only fixes "fee for the exact time parked" |
 | Grace period | 15 minutes | Default accepted by the team (UC-06 flow 5a mentions a grace period without a length) |
 | Vehicles per account | 3 | Default accepted by the team (UC-01 mentions a limit without a number) |

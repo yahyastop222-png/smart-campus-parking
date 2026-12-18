@@ -147,7 +147,7 @@ in memory with a fake clock and a fake payment gateway.
 - **Command line:** `ctest --test-dir build -C Release --output-on-failure`, or run
   `build\Release\scp_tests.exe` (Windows) / `./build/scp_tests` (Linux, macOS) directly.
 
-There are 74 tests:
+There are 75 tests:
 
 | File | What it covers |
 |---|---|
@@ -263,7 +263,7 @@ data, not code: the Parking Admin changes them on the **Fees and fines** page.
 | Setting | Value |
 |---|---|
 | Currency | EGP |
-| Permit price, every zone | Weekly EGP 100, Monthly EGP 300, Annual EGP 4,000 |
+| Permit price, every zone | Weekly EGP 100, Monthly EGP 800, Annual EGP 4,000 |
 | Visitor parking | EGP 10 per hour, charged by the minute |
 | Visitor grace period | 15 minutes free; after that the whole stay is charged |
 | Vehicles per account | 3 |

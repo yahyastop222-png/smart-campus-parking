@@ -15,6 +15,10 @@ AT-08), then the main exception flows of the use cases.
 The **Actual result** text of every case is copied from what the pages showed during that run. Decision
 times, payment references and dates will differ on another run.
 
+The monthly permit price changed from EGP 300 to EGP 800 on 18 December 2026. MT-03, MT-11 and MT-22, the
+cases that show that price, were repeated that day on the Windows build (Visual Studio 2022) with the
+same steps sent as web requests, and their actual results below come from that run.
+
 **Before submitting, the team should repeat the cases on their own Windows build**, tick the last row
 of each case and add their own screenshots. Where a screenshot from the run above exists it is
 linked; `[ ]` marks where the team's own screenshot goes.
@@ -53,7 +57,7 @@ one on the **Gate** / **Cameras, clock and devices** screens.
 | [MT-25](#mt-25) | US-12 | Pass |
 | [MT-26](#mt-26) | Phase 1 constraint: 30-day purge | Pass |
 
-Automated counterpart: 74 GoogleTest tests, all passing (output at the end of this file).
+Automated counterpart: 75 GoogleTest tests, all passing (output at the end of this file).
 
 ## MT-01
 
@@ -88,8 +92,8 @@ Automated counterpart: 74 GoogleTest tests, all passing (output at the end of th
 | Checks | AT-03, UC-01, UC-02, US-01, US-02 |
 | Preconditions | Signed in as `sara@campus.edu` (no vehicle yet). Any small PDF or image to upload. |
 | Steps | 1. **Vehicles**: plate `XYZ 987`, model, colour, choose the document, **Register vehicle**.<br>2. **Permits**: keep Student zone and Monthly, **Request permit**.<br>3. On the payment page choose **Provider approves**. |
-| Expected result | Vehicle saved as verified. Payment page shows EGP 300.00. After approval the permit is Active and shows a QR code. No card number was asked for anywhere. |
-| Actual result | Vehicle XYZ987 is registered and verified.<br>then: page 'Pay EGP 300.00'<br>then: Payment of EGP 300.00 approved. Reference GW-6F933329F6.<br>then: status: Active; QR code shown: True |
+| Expected result | Vehicle saved as verified. Payment page shows EGP 800.00. After approval the permit is Active and shows a QR code. No card number was asked for anywhere. |
+| Actual result | Vehicle XYZ987 is registered and verified.<br>then: page 'Pay EGP 800.00'<br>then: Payment of EGP 800.00 approved. Reference GW-63EEE4F8B6.<br>then: status: Active; QR code shown: True |
 | Result | **Pass** |
 | Evidence | [permit-with-qr.png](screenshots/permit-with-qr.png)<br>[ ] Team screenshot: |
 | Repeated by the team on Windows | [ ] Pass  [ ] Fail  Tester: ________  Date: ________ |
@@ -193,7 +197,7 @@ Automated counterpart: 74 GoogleTest tests, all passing (output at the end of th
 | Preconditions | Sara has a permit request waiting for payment (step 2 of MT-03). |
 | Steps | 1. On the payment page choose **Provider declines**. |
 | Expected result | A message says the payment was not completed; the page stays on the payment step so she can retry; the permit is not activated. |
-| Actual result | Payment was not completed: The card was declined by the issuing bank.<br>then: still on the page 'Pay EGP 300.00' |
+| Actual result | Payment was not completed: The card was declined by the issuing bank.<br>then: still on the page 'Pay EGP 800.00' |
 | Result | **Pass** |
 | Evidence | [ ] Team screenshot: |
 | Repeated by the team on Windows | [ ] Pass  [ ] Fail  Tester: ________  Date: ________ |
@@ -333,10 +337,10 @@ Automated counterpart: 74 GoogleTest tests, all passing (output at the end of th
 | | |
 |---|---|
 | Checks | UC-09 main and flow 3a |
-| Preconditions | Payment PAY-1 exists (EGP 300.00). Signed in as `finance@campus.edu`. |
+| Preconditions | Payment PAY-1 exists (EGP 800.00). Signed in as `finance@campus.edu`. |
 | Steps | 1. **Payments and refunds**: on PAY-1 enter amount `100` and a reason, **Refund**.<br>2. On the same payment try to refund `5000`. |
 | Expected result | The partial refund is issued with a reference and the payment becomes Partially refunded. The excessive refund is refused and states the refundable amount. |
-| Actual result | Refund of EGP 100.00 issued. Reference RF-D5AC2B3CF3.<br>then: excessive: Refund of EGP 5,000.00 exceeds the refundable amount of EGP 200.00. |
+| Actual result | Refund of EGP 100.00 issued. Reference RF-3B4C7988C3.<br>then: excessive: Refund of EGP 5,000.00 exceeds the refundable amount of EGP 700.00. |
 | Result | **Pass** |
 | Evidence | [finance-payments.png](screenshots/finance-payments.png)<br>[ ] Team screenshot: |
 | Repeated by the team on Windows | [ ] Pass  [ ] Fail  Tester: ________  Date: ________ |
@@ -424,8 +428,8 @@ Command: `scp_tests --gtest_filter=AcceptanceTest.*` (times removed)
 Command: `scp_tests --gtest_brief=1` (the whole suite)
 
 ```
-[==========] 74 tests from 18 test suites ran. (279 ms total, Windows, Visual Studio 2022 build)
-[  PASSED  ] 74 tests.
+[==========] 75 tests from 18 test suites ran. (297 ms total, Windows, Visual Studio 2022 build)
+[  PASSED  ] 75 tests.
 ```
 
 The output above is from a Visual Studio 2022 build on Windows. The same suite passes when built

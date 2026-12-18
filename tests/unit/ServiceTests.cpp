@@ -147,7 +147,7 @@ TEST_F(ServiceTest, UC02_RequestOutsideTheMembersZoneIsHeldForTheAdmin) {
 
     const DigitalPermit approved = app.permits().approveHeldRequest(held.id(), *admin);
     EXPECT_EQ(approved.status(), PermitStatus::PendingPayment);
-    EXPECT_EQ(approved.amountDue(), Money::fromEgp(300));
+    EXPECT_EQ(approved.amountDue(), Money::fromEgp(800));
     EXPECT_TRUE(app.permits().heldRequests().empty());
     EXPECT_EQ(app.audit().trail().size(), 1U);
 }
@@ -215,6 +215,29 @@ TEST_F(ServiceTest, UC02_5a_DeclinedPaymentLeavesThePermitUnpaid) {
     // The user retries and succeeds.
     app.payments().pay(app.permits().getPermit(requested.id()), PaymentMethod::Gateway, FakePaymentGateway::kGoodToken);
     EXPECT_EQ(app.permits().getPermit(requested.id()).status(), PermitStatus::Active);
+}
+
+// Team decision (18 December 2026): a year of monthly permits must cost more than the annual permit,
+// in every zone, so the longer commitment is always the better deal (monthly EGP 800, annual EGP 4,000).
+TEST_F(ServiceTest, UC02_AnnualPermitCostsLessThanTwelveMonthlyPermits) {
+    const CampusMember student = system.addStudent();
+    const std::vector<PermitOffer> offers = app.permits().offersFor(student.id());
+    ASSERT_FALSE(offers.empty());
+    for (const PermitOffer& offer : offers) {
+        std::optional<Money> monthly;
+        std::optional<Money> annual;
+        for (const auto& price : offer.prices) {
+            if (price.first == PermitPlan::Monthly) {
+                monthly = price.second;
+            } else if (price.first == PermitPlan::Annual) {
+                annual = price.second;
+            }
+        }
+        ASSERT_TRUE(monthly.has_value() && annual.has_value()) << toLabel(offer.zone);
+        EXPECT_EQ(*monthly, Money::fromEgp(800)) << toLabel(offer.zone);
+        EXPECT_EQ(*annual, Money::fromEgp(4000)) << toLabel(offer.zone);
+        EXPECT_LT(annual->piasters(), monthly->piasters() * 12) << toLabel(offer.zone);
+    }
 }
 
 TEST_F(ServiceTest, CashPaymentActivatesThePermitOnlyAfterFinanceConfirms) {
@@ -689,7 +712,9 @@ TEST_F(ServiceTest, UC09_RefundsArePartialOrFullAuditedAndNeverExcessive) {
 
     EXPECT_THROW(app.payments().refund(payment.id(), Money::fromEgp(50), "", *finance), ValidationError)
         << "the justification is mandatory";
-    EXPECT_THROW(app.payments().refund(payment.id(), Money::fromEgp(301), "Too much", *finance), RefundError) << "3a";
+    EXPECT_THROW(app.payments().refund(payment.id(), payment.amount() + Money::fromEgp(1), "Too much", *finance),
+                 RefundError)
+        << "3a: one pound more than was paid";
 
     const Refund partial = app.payments().refund(payment.id(), Money::fromEgp(100), "Billing overcharge", *finance);
     EXPECT_FALSE(partial.reference.empty());
@@ -699,15 +724,15 @@ TEST_F(ServiceTest, UC09_RefundsArePartialOrFullAuditedAndNeverExcessive) {
         << "only the original reference is sent, no card data";
 
     // 6a: the gateway fails, so nothing changes.
+    const Money rest = payment.amount() - Money::fromEgp(100);
     system.gateway.refundsWork = false;
-    EXPECT_THROW(app.payments().refund(payment.id(), Money::fromEgp(200), "Permit cancelled", *finance),
-                 PaymentDeclinedError);
+    EXPECT_THROW(app.payments().refund(payment.id(), rest, "Permit cancelled", *finance), PaymentDeclinedError);
     EXPECT_EQ(app.payments().getPayment(payment.id()).refundedAmount(), Money::fromEgp(100));
     EXPECT_EQ(app.payments().refunds().size(), 1U) << "the failed refund is not recorded as a refund";
     EXPECT_TRUE(contains(system.inboxTitles(*finance), "Refund failed, retry needed"));
 
     system.gateway.refundsWork = true;
-    app.payments().refund(payment.id(), Money::fromEgp(200), "Permit cancelled", *finance);
+    app.payments().refund(payment.id(), rest, "Permit cancelled", *finance);
     EXPECT_EQ(app.payments().getPayment(payment.id()).status(), PaymentStatus::Refunded);
     EXPECT_EQ(app.payments().refunds().size(), 2U);
     EXPECT_TRUE(contains(system.inboxTitles(student), "Refund issued"));
@@ -728,12 +753,12 @@ TEST_F(ServiceTest, US12_ReportCountsEntriesRevenueAndTickets) {
     const SystemReport report = app.reports().generate(system.clock.now() - days(1), system.clock.now() + days(1));
     EXPECT_EQ(report.entriesGranted, 1);
     EXPECT_EQ(report.entriesDenied, 1);
-    EXPECT_EQ(report.permitRevenue, Money::fromEgp(300));
-    EXPECT_EQ(report.netRevenue, Money::fromEgp(300));
+    EXPECT_EQ(report.permitRevenue, Money::fromEgp(800));
+    EXPECT_EQ(report.netRevenue, Money::fromEgp(800));
     EXPECT_EQ(report.ticketsIssued, 1);
     EXPECT_EQ(report.ticketsUnpaid, 1);
     EXPECT_EQ(report.activePermits, 1);
-    EXPECT_NE(app.reports().toCsv(report).find("Revenue,Permits (EGP),300.00"), std::string::npos);
+    EXPECT_NE(app.reports().toCsv(report).find("Revenue,Permits (EGP),800.00"), std::string::npos);
     EXPECT_THROW(app.reports().generate(system.clock.now(), system.clock.now()), ValidationError);
 }
 

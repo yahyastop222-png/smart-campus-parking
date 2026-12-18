@@ -33,7 +33,7 @@ The refined design must take SOLID into account. Deliverables: source code and a
 
 - C++17, CMake 3.20+. Team builds on **Windows with Visual Studio 2022** (MSVC). The code was
   developed and tested with GCC 13 and Clang 18 on Linux. First MSVC build done on
-  2026-12-18 (VS 2022 Build Tools 17.14, MSVC 19.44): zero warnings at `/W4`, 70/70 tests pass (74/74 after the spot choosing and full demo were added). If a
+  2026-12-18 (VS 2022 Build Tools 17.14, MSVC 19.44): zero warnings at `/W4`, 70/70 tests pass (75/75 after later additions). If a
   Visual Studio error appears later, fix it portably (it must still build with GCC/Clang) and keep
   `/W4` clean.
 - Web interface served by the program itself (cpp-httplib), pages built by C++ view functions.
@@ -48,7 +48,7 @@ Linux / macOS / Git Bash:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release     # configure (re-run after adding a .cpp file)
 cmake --build build --parallel                     # build
-ctest --test-dir build --output-on-failure         # all 74 tests
+ctest --test-dir build --output-on-failure         # all 75 tests
 ./build/scp_tests --gtest_filter=AcceptanceTest.*  # the 8 acceptance tests only
 ./build/smart_campus_parking --reset               # run with fresh demo data, http://localhost:8080
 ```
@@ -141,7 +141,8 @@ model does not depend on the web layer. Keep it that way.
 
 Full reasoning in `docs/design_decisions.md`.
 
-- Currency EGP. Permits: weekly 100, monthly 300, annual 4,000 (same in every zone).
+- Currency EGP. Permits: weekly 100, monthly 800, annual 4,000 (same in every zone). Monthly was 300 until
+  2026-12-18; raised so that 12 monthly permits cost more than the annual one.
 - Visitors: EGP 10/hour charged per minute; 15-minute grace period; pass valid 24 h if unused;
   one entry and one exit; faculty/staff host sponsoring makes it free.
 - Max 3 vehicles per account. Fines: NO_PERMIT 200, WRONG_ZONE 150, EXPIRED_PASS 100,

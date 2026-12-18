@@ -26,10 +26,10 @@ A good habit for every answer: **say the idea in one sentence, then open the fil
 architecture. The model is our Phase 2 class diagram refined with SOLID; data is stored in a SQLite
 database file; the interface is a set of web pages served by the program itself, so it runs in any
 browser. Cameras, barriers and the payment provider are simulated behind interfaces. All eight
-acceptance tests from Phase 2 are automated with GoogleTest, and there are 74 automated tests in
+acceptance tests from Phase 2 are automated with GoogleTest, and there are 75 automated tests in
 total."
 
-Numbers worth remembering: about 15,000 lines of program code and 1,900 lines of tests, 74 tests, 12
+Numbers worth remembering: about 15,000 lines of program code and 1,900 lines of tests, 75 tests, 12
 controllers, 11 service classes, 15 repository interfaces, 4 user roles, 20 database tables.
 
 ## 2. MVC architecture (20 points, with OOP)

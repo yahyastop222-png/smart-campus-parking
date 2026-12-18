@@ -24,7 +24,7 @@ cases=[
  act("MT-02"),"gate-qr-fallback.png"),
 ("MT-03","AT-03, UC-01, UC-02, US-01, US-02","Signed in as `sara@campus.edu` (no vehicle yet). Any small PDF or image to upload.",
  ["**Vehicles**: plate `XYZ 987`, model, colour, choose the document, **Register vehicle**.","**Permits**: keep Student zone and Monthly, **Request permit**.","On the payment page choose **Provider approves**."],
- "Vehicle saved as verified. Payment page shows EGP 300.00. After approval the permit is Active and shows a QR code. No card number was asked for anywhere.",
+ "Vehicle saved as verified. Payment page shows EGP 800.00. After approval the permit is Active and shows a QR code. No card number was asked for anywhere.",
  act("MT-03"),"permit-with-qr.png"),
 ("MT-04","AT-04, FR3","Continue as Sara after MT-03.",
  ["**My profile**: change the phone number to `01000000001`, **Save contact details**.","Stop the program (Ctrl+C) and start it again.","Sign in as Sara again; open **My profile**, **Vehicles** and **Permits**."],
@@ -98,7 +98,7 @@ cases=[
  ["**Lots and capacity**: set Student Lot A to `0`, **Save capacity**.","**Gate**: send another permitted car (`XYZ987`) to Gate 1.","Set the capacity back to 12."],
  "The change is saved with a warning; the car already inside is not removed; the next arrival is refused because the lot is full.",
  act("MT-21"),"admin-lots.png"),
-("MT-22","UC-09 main and flow 3a","Payment PAY-1 exists (EGP 300.00). Signed in as `finance@campus.edu`.",
+("MT-22","UC-09 main and flow 3a","Payment PAY-1 exists (EGP 800.00). Signed in as `finance@campus.edu`.",
  ["**Payments and refunds**: on PAY-1 enter amount `100` and a reason, **Refund**.","On the same payment try to refund `5000`."],
  "The partial refund is issued with a reference and the payment becomes Partially refunded. The excessive refund is refused and states the refundable amount.",
  act("MT-22"),"finance-payments.png"),
@@ -137,6 +137,10 @@ AT-08), then the main exception flows of the use cases.
 The **Actual result** text of every case is copied from what the pages showed during that run. Decision
 times, payment references and dates will differ on another run.
 
+The monthly permit price changed from EGP 300 to EGP 800 on 18 December 2026. MT-03, MT-11 and MT-22, the
+cases that show that price, were repeated that day on the Windows build (Visual Studio 2022) with the
+same steps sent as web requests, and their actual results below come from that run.
+
 **Before submitting, the team should repeat the cases on their own Windows build**, tick the last row
 of each case and add their own screenshots. Where a screenshot from the run above exists it is
 linked; `[ ]` marks where the team's own screenshot goes.
@@ -151,7 +155,7 @@ one on the **Gate** / **Cameras, clock and devices** screens.
 for c in cases:
     out.append(f"| [{c[0]}](#{c[0].lower()}) | {c[1]} | Pass |")
 out.append("")
-out.append("Automated counterpart: 74 GoogleTest tests, all passing (output at the end of this file).\n")
+out.append("Automated counterpart: 75 GoogleTest tests, all passing (output at the end of this file).\n")
 for (cid,req,pre,steps,exp,actual,img) in cases:
     out.append(f"## {cid}\n")
     out.append("| | |\n|---|---|")
@@ -195,8 +199,8 @@ Command: `scp_tests --gtest_filter=AcceptanceTest.*` (times removed)
 Command: `scp_tests --gtest_brief=1` (the whole suite)
 
 ```
-[==========] 74 tests from 18 test suites ran. (279 ms total, Windows, Visual Studio 2022 build)
-[  PASSED  ] 74 tests.
+[==========] 75 tests from 18 test suites ran. (297 ms total, Windows, Visual Studio 2022 build)
+[  PASSED  ] 75 tests.
 ```
 
 The output above is from a Visual Studio 2022 build on Windows. The same suite passes when built

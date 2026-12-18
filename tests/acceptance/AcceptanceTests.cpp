@@ -124,7 +124,7 @@ TEST_F(AcceptanceTest, AT03_VehicleRegistrationAndPermitPurchase) {
     const DigitalPermit requested =
         app.permits().requestPermit(userId, ZoneType::Student, PermitPlan::Monthly, {"ABC1234", "XYZ987"});
     EXPECT_EQ(requested.status(), PermitStatus::PendingPayment);
-    EXPECT_EQ(requested.amountDue(), Money::fromEgp(300));
+    EXPECT_EQ(requested.amountDue(), Money::fromEgp(800));
 
     // "and then completes payment"
     const Payment payment = app.payments().pay(requested, PaymentMethod::Gateway, FakePaymentGateway::kGoodToken);
@@ -132,7 +132,7 @@ TEST_F(AcceptanceTest, AT03_VehicleRegistrationAndPermitPurchase) {
     // "The payment is processed securely by the external payment service without
     //  saving credit card details on campus servers."
     ASSERT_EQ(system.gateway.charges.size(), 1U);
-    EXPECT_EQ(system.gateway.charges.front().amount, Money::fromEgp(300));
+    EXPECT_EQ(system.gateway.charges.front().amount, Money::fromEgp(800));
     EXPECT_TRUE(payment.isCompleted());
     EXPECT_FALSE(payment.gatewayRefId().empty()) << "only the gateway's reference is kept";
     Statement schema = app.database().prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL");
