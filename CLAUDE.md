@@ -156,8 +156,8 @@ Full reasoning in `docs/design_decisions.md`.
 - **Not yet confirmed by the team:** repeat-offender surcharge (+25% per prior confirmed ticket,
   max +100%, `AppConfig::repeatOffenderSurchargePercent`) and permit allocation of 200% of zone
   capacity (`permitAllocationPercent`).
-- GitHub Actions run not yet seen (the local MSVC build passed on 2026-12-18; the repository is not
-  on GitHub yet).
+- None for the build: the local MSVC build and the first GitHub Actions run (Windows + Ubuntu, run #1,
+  commit d997483) both passed on 2026-12-18.
 - Known limits (README): no HTTPS or database encryption, no native phone apps, no offline ticket
   queue for officers (UC-07 6b), sessions in memory, one request at a time.
 - `docs/manual_testing.md` results come from a Linux run; each case has a row for the team to repeat
