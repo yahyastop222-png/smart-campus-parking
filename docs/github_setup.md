@@ -61,7 +61,7 @@ to invite). Each person must accept the invitation e-mail.
 ## 5. Check the automatic build
 
 Open the **Actions** tab of the repository. The workflow *Build and test* starts by itself after
-every push. It builds the project and runs all 75 tests on Windows (with the Visual Studio compiler)
+every push. It builds the project and runs all 76 tests on Windows (with the Visual Studio compiler)
 and on Linux. A green tick means both passed; a red cross means something failed, and choosing the
 run shows the log.
 

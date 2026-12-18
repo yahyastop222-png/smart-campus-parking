@@ -240,6 +240,29 @@ TEST_F(ServiceTest, UC02_AnnualPermitCostsLessThanTwelveMonthlyPermits) {
     }
 }
 
+// Team decision (18 December 2026): weekly permits bought for a whole month must cost more than one
+// monthly permit (weekly EGP 250, monthly EGP 800). A monthly permit runs 30 days and a weekly one 7,
+// so 30 days of weekly permits cost weekly x 30 / 7.
+TEST_F(ServiceTest, UC02_AMonthOfWeeklyPermitsCostsMoreThanAMonthlyPermit) {
+    const CampusMember student = system.addStudent();
+    const std::vector<PermitOffer> offers = app.permits().offersFor(student.id());
+    ASSERT_FALSE(offers.empty());
+    for (const PermitOffer& offer : offers) {
+        std::optional<Money> weekly;
+        std::optional<Money> monthly;
+        for (const auto& price : offer.prices) {
+            if (price.first == PermitPlan::Weekly) {
+                weekly = price.second;
+            } else if (price.first == PermitPlan::Monthly) {
+                monthly = price.second;
+            }
+        }
+        ASSERT_TRUE(weekly.has_value() && monthly.has_value()) << toLabel(offer.zone);
+        EXPECT_EQ(*weekly, Money::fromEgp(250)) << toLabel(offer.zone);
+        EXPECT_GT(weekly->piasters() * 30, monthly->piasters() * 7) << toLabel(offer.zone);
+    }
+}
+
 TEST_F(ServiceTest, CashPaymentActivatesThePermitOnlyAfterFinanceConfirms) {
     const CampusMember student = system.addStudent();
     const std::unique_ptr<User> finance = system.addFinanceOfficer();
@@ -270,7 +293,7 @@ TEST_F(ServiceTest, UC02_RenewalExtendsTheExpiryDate) {
     const TimePoint firstExpiry = permit.expiryDate();
 
     const DigitalPermit renewal = app.permits().requestRenewal(student.id(), permit.id(), PermitPlan::Weekly);
-    EXPECT_EQ(renewal.amountDue(), Money::fromEgp(100));
+    EXPECT_EQ(renewal.amountDue(), Money::fromEgp(250));
     app.payments().pay(renewal, PaymentMethod::Gateway, FakePaymentGateway::kGoodToken);
     EXPECT_EQ(app.permits().getPermit(permit.id()).expiryDate(), firstExpiry + days(7));
 }

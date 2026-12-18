@@ -76,12 +76,13 @@ discussion.
 ## Part 2. Values that Phase 1 and 2 left open
 
 All of these are in `src/config/AppConfig.h` or are data the Parking Admin can edit. The team
-approved them before the build, except the one marked "not confirmed".
+approved them before the build; the last two were added during the build and confirmed by the team on
+18 December 2026.
 
 | Value | Chosen | Source |
 |---|---|---|
 | Currency | EGP | Team |
-| Permit prices | Weekly EGP 100, Monthly EGP 800, Annual EGP 4,000, same in every zone | Team set the annual price. Monthly was EGP 300 until 18 December 2026; the team raised it to 800 because 12 monthly permits (EGP 3,600) cost less than the annual one, and now cost EGP 9,600. Weekly is a default the team accepted. |
+| Permit prices | Weekly EGP 250, Monthly EGP 800, Annual EGP 4,000, same in every zone | Team set the annual price. On 18 December 2026 the team raised monthly from 300 to 800 and weekly from 100 to 250, so that each longer plan is the better deal for its length: a month of weekly permits costs about EGP 1,070 (more than monthly) and a year of monthly permits EGP 9,600 (more than annual). Checked by `UC02_AMonthOfWeeklyPermitsCostsMoreThanAMonthlyPermit` and `UC02_AnnualPermitCostsLessThanTwelveMonthlyPermits`. |
 | Visitor rate | EGP 10 per hour, charged by the minute | Default accepted by the team; AT-05 only fixes "fee for the exact time parked" |
 | Grace period | 15 minutes | Default accepted by the team (UC-06 flow 5a mentions a grace period without a length) |
 | Vehicles per account | 3 | Default accepted by the team (UC-01 mentions a limit without a number) |
@@ -90,8 +91,8 @@ approved them before the build, except the one marked "not confirmed".
 | Appeal window | 7 days | Default accepted by the team |
 | Spot hold | 10 minutes | Default accepted by the team |
 | Access-log retention | 30 days unless linked to a violation | Phase 1 constraint |
-| **Repeat-offender surcharge** | **+25% for each earlier confirmed ticket, at most +100%** | **Not confirmed by the team.** SD-5 says the fine takes earlier violations into account but gives no number. To switch it off, set `repeatOffenderSurchargePercent = 0` in `AppConfig.h`. |
-| Permits sold per zone | Up to 200% of the zone's spaces | Not in Phase 2. UC-02 flow 4a needs some limit; permit holders are never all on campus at once, so selling exactly one permit per space would leave lots half empty. Change `permitAllocationPercent`. |
+| Repeat-offender surcharge | +25% for each earlier confirmed ticket, at most +100% | Confirmed by the team on 18 December 2026. SD-5 says the fine takes earlier violations into account but gives no number. To switch it off, set `repeatOffenderSurchargePercent = 0` in `AppConfig.h`. |
+| Permits sold per zone | Up to 200% of the zone's spaces | Not in Phase 2. UC-02 flow 4a needs some limit; permit holders are never all on campus at once, so selling exactly one permit per space would leave lots half empty. Confirmed by the team on 18 December 2026. Change `permitAllocationPercent`. |
 
 ## Part 3. Smaller choices
 

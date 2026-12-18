@@ -13,6 +13,8 @@ Mohammed Waleed Mohammed
 
 ![The gate screen after a registered vehicle is recognised](docs/screenshots/gate-access-granted.png)
 
+**The whole project on one page:** [docs/project_recap.md](docs/project_recap.md)
+
 **Preparing for the discussion?** Read the study slides: [docs/study_deck.pdf](docs/study_deck.pdf).
 
 ## Contents
@@ -147,7 +149,7 @@ in memory with a fake clock and a fake payment gateway.
 - **Command line:** `ctest --test-dir build -C Release --output-on-failure`, or run
   `build\Release\scp_tests.exe` (Windows) / `./build/scp_tests` (Linux, macOS) directly.
 
-There are 75 tests:
+There are 76 tests:
 
 | File | What it covers |
 |---|---|
@@ -263,7 +265,7 @@ data, not code: the Parking Admin changes them on the **Fees and fines** page.
 | Setting | Value |
 |---|---|
 | Currency | EGP |
-| Permit price, every zone | Weekly EGP 100, Monthly EGP 800, Annual EGP 4,000 |
+| Permit price, every zone | Weekly EGP 250, Monthly EGP 800, Annual EGP 4,000 |
 | Visitor parking | EGP 10 per hour, charged by the minute |
 | Visitor grace period | 15 minutes free; after that the whole stay is charged |
 | Vehicles per account | 3 |
@@ -271,7 +273,7 @@ data, not code: the Parking Admin changes them on the **Fees and fines** page.
 | Repeat-offender surcharge | +25% per earlier confirmed ticket, at most +100% |
 | Fine due | 14 days; after that the owner's permits are suspended until it is paid |
 | Appeal window | 7 days from the ticket |
-| "Navigate me" hold on a space | 10 minutes |
+| "Hold the nearest spot" or a chosen bay | Held for 10 minutes |
 | Access-log retention | 30 days, except entries linked to a ticket |
 | Permits sold per zone | Up to 200% of the zone's spaces (not every permit holder parks at once) |
 
@@ -298,6 +300,7 @@ rounds), never as text.
 | [docs/manual_testing.md](docs/manual_testing.md) | Manual test cases with results |
 | [docs/demo_script.md](docs/demo_script.md) | A ten-minute demonstration, step by step |
 | [docs/discussion_guide.md](docs/discussion_guide.md) | Study notes for the discussion: MVC, OOP, SOLID, patterns, likely questions |
+| [docs/project_recap.md](docs/project_recap.md) | The whole project on one page: what it does, how it is built, every value and decision, tests, what is left |
 | [docs/study_deck.pdf](docs/study_deck.pdf) | 24 study slides for the discussion: what to say and which file proves it, practice questions, how to run the demo |
 | [docs/github_setup.md](docs/github_setup.md) | Putting the project on GitHub and sharing the work between four people |
 | [docs/project-history/decisions_log.md](docs/project-history/decisions_log.md) | Who decided what and when, verification done, next steps |

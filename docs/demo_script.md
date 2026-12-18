@@ -104,7 +104,7 @@ seconds.
 | Cash and refunds (UC-09) | As `faculty@campus.edu` request a Staff annual permit (EGP 4,000), **I will pay in cash**. As `finance@campus.edu`: **Cash received**; then refund part of a payment under **Payments and refunds**. | "Cash is a second payment processor. Refunds are partial or full and can never exceed what was paid." |
 | Role protection | As the finance officer type `/admin` in the address bar. | "Every page checks the role: 403 Not allowed." |
 | Data persists | Stop and restart the program; sign in again. | "Everything is in the SQLite file." |
-| Tests | Run `scp_tests` in Visual Studio. | "75 tests, including all eight acceptance tests, in about a second." |
+| Tests | Run `scp_tests` in Visual Studio. | "76 tests, including all eight acceptance tests, in about a second." |
 
 ## Closing sentence
 

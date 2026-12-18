@@ -17,7 +17,9 @@ times, payment references and dates will differ on another run.
 
 The monthly permit price changed from EGP 300 to EGP 800 on 18 December 2026. MT-03, MT-11 and MT-22, the
 cases that show that price, were repeated that day on the Windows build (Visual Studio 2022) with the
-same steps sent as web requests, and their actual results below come from that run.
+same steps sent as web requests, and their actual results below come from that run. The weekly price
+changed from EGP 100 to EGP 250 the same day; no manual case shows the weekly price. The revenue total
+in MT-25 (EGP 4,520.00) comes from the 17 December run, before both price changes.
 
 **Before submitting, the team should repeat the cases on their own Windows build**, tick the last row
 of each case and add their own screenshots. Where a screenshot from the run above exists it is
@@ -57,7 +59,7 @@ one on the **Gate** / **Cameras, clock and devices** screens.
 | [MT-25](#mt-25) | US-12 | Pass |
 | [MT-26](#mt-26) | Phase 1 constraint: 30-day purge | Pass |
 
-Automated counterpart: 75 GoogleTest tests, all passing (output at the end of this file).
+Automated counterpart: 76 GoogleTest tests, all passing (output at the end of this file).
 
 ## MT-01
 
@@ -428,8 +430,8 @@ Command: `scp_tests --gtest_filter=AcceptanceTest.*` (times removed)
 Command: `scp_tests --gtest_brief=1` (the whole suite)
 
 ```
-[==========] 75 tests from 18 test suites ran. (297 ms total, Windows, Visual Studio 2022 build)
-[  PASSED  ] 75 tests.
+[==========] 76 tests from 18 test suites ran. (292 ms total, Windows, Visual Studio 2022 build)
+[  PASSED  ] 76 tests.
 ```
 
 The output above is from a Visual Studio 2022 build on Windows. The same suite passes when built

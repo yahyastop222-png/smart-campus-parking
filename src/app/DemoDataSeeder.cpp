@@ -27,10 +27,10 @@ struct RuleSeed {
     int fineEgp;
 };
 
-// Default prices agreed with the team (all in EGP).
-const int kWeeklyPermitEgp = 100;
-// Monthly is priced so that a year of monthly permits (12 x 800 = 9,600) costs more than the annual
-// permit (4,000): the longer commitment is always the better deal (team decision, 18 December 2026).
+// Default prices agreed with the team (all in EGP). Each longer plan is the better deal for its length
+// (team decision, 18 December 2026): a month of weekly permits (about 4.3 x 250 = 1,070) costs more than
+// a monthly permit, and a year of monthly permits (12 x 800 = 9,600) costs more than the annual one.
+const int kWeeklyPermitEgp = 250;
 const int kMonthlyPermitEgp = 800;
 const int kAnnualPermitEgp = 4000;
 const int kVisitorHourlyEgp = 10;

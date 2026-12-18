@@ -26,10 +26,10 @@ A good habit for every answer: **say the idea in one sentence, then open the fil
 architecture. The model is our Phase 2 class diagram refined with SOLID; data is stored in a SQLite
 database file; the interface is a set of web pages served by the program itself, so it runs in any
 browser. Cameras, barriers and the payment provider are simulated behind interfaces. All eight
-acceptance tests from Phase 2 are automated with GoogleTest, and there are 75 automated tests in
+acceptance tests from Phase 2 are automated with GoogleTest, and there are 76 automated tests in
 total."
 
-Numbers worth remembering: about 15,000 lines of program code and 1,900 lines of tests, 75 tests, 12
+Numbers worth remembering: about 15,000 lines of program code and 1,900 lines of tests, 76 tests, 12
 controllers, 11 service classes, 15 repository interfaces, 4 user roles, 20 database tables.
 
 ## 2. MVC architecture (20 points, with OOP)
@@ -174,7 +174,7 @@ The grading sheet names four: accounts, permits, space allocation and status, vi
 |---|---|---|---|
 | **Managing user accounts** | Sign in as each role (each lands on a different page); edit profile; change password; register a vehicle with a document | `AuthService`, `VehicleService` | UC-01, AT-04 |
 | **Permits** | Request, pay (gateway or cash), QR code, renew, link a second car; expiry; suspension when a fine is overdue | `PermitService`, `PaymentService` | UC-02, STD-1, AT-03 |
-| **Space allocation and status** | Live free counts; "Hold the nearest spot"; a camera event changes the map within seconds; out of service | `ParkingSpaceService` | STD-2, AD-3, AT-06 |
+| **Space allocation and status** | Live free counts; click a free bay or "Hold the nearest spot"; a camera event changes the map within seconds; out of service | `ParkingSpaceService` | STD-2, AD-3, AT-06 |
 | **Violations and fines** | Officer checks a plate, issues a ticket with a photo; fine from the rulebook; owner pays or appeals; admin decides | `ViolationService`, `FinePolicy` | UC-07, UC-04, STD-3, AT-07, AT-08 |
 
 Beyond the four: gate entry and exit with QR and offline fallback (UC-03), visitor passes with fee by
@@ -358,4 +358,4 @@ question has an owner:
 | Accounts, vehicles, permits, payments | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` |
 | Gate, visitors, parking spaces | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` |
 | Violations, admin, finance, reports | `ViolationService`, `FinePolicy`, `AdminService`, `ReportService`, `Violation`, `Appeal`, `StaffControllers.cpp`, `ViolationController.cpp` |
-| Database, tests, build | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `.github/workflows/build.yml` |
+| Database, tests, build | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` |

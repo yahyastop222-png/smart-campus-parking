@@ -37,7 +37,8 @@ Java; where they differ from the finished project, the project's own documents w
 Interpretation note: "annually 4k EGP" was read as the annual plan costing EGP 4,000, with weekly and
 monthly kept at the proposed 100 and 300.
 
-Values added during the build that the team has **not yet confirmed**:
+Values added during the build that the team had **not yet confirmed** at this point (both confirmed
+on 18 December 2026, see section 7):
 
 - Repeat-offender surcharge: +25% per earlier confirmed ticket, capped at +100% (SD-5 mentions it
   without numbers). Set `repeatOffenderSurchargePercent` to 0 in `src/config/AppConfig.h` to disable.
@@ -88,7 +89,7 @@ Added for working in Claude Code:
    70/70 tests pass.
 2. ~~Create the GitHub repository and push.~~ Done; the first Actions run passed on Windows and
    Ubuntu.
-3. Decide on the two unconfirmed values in section 2.
+3. ~~Decide on the two unconfirmed values in section 2.~~ Both confirmed on 18 December 2026.
 4. Repeat the manual test cases on Windows and add your own screenshots to `docs/manual_testing.md`.
 5. Each member studies their area from `docs/discussion_guide.md` section 12 and rehearses
    `docs/demo_script.md`.
@@ -120,3 +121,20 @@ EGP 9,600. Changed in `DemoDataSeeder.cpp`; new test
 `UC02_AnnualPermitCostsLessThanTwelveMonthlyPermits`; manual cases MT-03, MT-11 and MT-22 repeated
 with the new price. Tests: 75 of 75 pass. Existing data keeps the old price until the program is
 started with clean or full demo data (or the Parking Admin changes it on **Fees and fines**).
+
+### Whole-project review (18 December 2026)
+
+A review of every value and rule for whether they make sense together led to these team decisions:
+
+| Item | Decision |
+|---|---|
+| Weekly permit price | Raised from EGP 100 to **EGP 250**: at 100, a month of weekly permits (about EGP 430) cost less than the new monthly permit. Now about EGP 1,070, so each longer plan is the better deal. New test `UC02_AMonthOfWeeklyPermitsCostsMoreThanAMonthlyPermit`. |
+| Repeat-offender surcharge (+25% per earlier ticket, at most +100%) | **Confirmed** |
+| Permits sold per zone (up to 200% of spaces) | **Confirmed** |
+| README wording | The spot-hold row now uses the button's name, "Hold the nearest spot" |
+| MT-25 revenue figure | Kept as recorded on 17 December, with a note that it predates both price changes |
+| Project recap | Added `docs/project_recap.md` for the team |
+
+Checked and left as they are: a EGP 200 "no permit" fine is lower than a monthly permit, but a car
+without a permit is refused at the gate, so skipping the permit is not a cheaper way in; the appeal
+window (7 days) closes before a fine is due (14 days). Tests: 76 of 76 pass.
