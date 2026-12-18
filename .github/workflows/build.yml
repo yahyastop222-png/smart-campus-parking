@@ -1,0 +1,27 @@
+# Builds the project and runs every automated test on Windows (Visual Studio / MSVC) and Linux (GCC)
+# each time code is pushed. A green tick next to a commit on GitHub means both passed.
+name: Build and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Run the automated tests
+        run: ctest --test-dir build -C Release --output-on-failure

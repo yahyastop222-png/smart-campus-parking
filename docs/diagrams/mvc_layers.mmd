@@ -1,0 +1,93 @@
+classDiagram
+    direction TB
+
+    class Router {
+        +get(path, handler)
+        +post(path, handler)
+    }
+    class HttpServer {
+        +listen(host, port)
+    }
+    class BaseController {
+        <<abstract>>
+        +registerRoutes(router)*
+        #requireUser(context) User
+        #requireRole(context, role) User
+        #page(context, title, path, body) Response
+        #attempt(context, backTo, action) Response
+    }
+    class AuthController
+    class MemberController
+    class VehicleController
+    class PermitController
+    class PaymentController
+    class ViolationController
+    class ParkingController
+    class VisitorPassController
+    class GateAccessController
+    class SimulatorController
+    class AdminController
+    class FinanceController
+    BaseController <|-- AuthController
+    BaseController <|-- MemberController
+    BaseController <|-- VehicleController
+    BaseController <|-- PermitController
+    BaseController <|-- PaymentController
+    BaseController <|-- ViolationController
+    BaseController <|-- ParkingController
+    BaseController <|-- VisitorPassController
+    BaseController <|-- GateAccessController
+    BaseController <|-- SimulatorController
+    BaseController <|-- AdminController
+    BaseController <|-- FinanceController
+
+    class Views {
+        <<functions>>
+        +loginPage(model) string
+        +gatePage(model) string
+        +permitsPage(model) string
+        +renderPage(chrome, body) string
+    }
+    class Application {
+        <<composition root>>
+        +gate() GateAccessService
+        +permits() PermitService
+        +payments() PaymentService
+        +violations() ViolationService
+    }
+    class Services {
+        <<layer>>
+    }
+    class Models {
+        <<layer>>
+    }
+    class PermitRepository {
+        <<interface>>
+        +add(permit)
+        +update(permit)
+        +findById(id) DigitalPermit
+        +findByOwner(owner) list
+    }
+    class SqlitePermitRepository
+    class Database {
+        +prepare(sql) Statement
+    }
+    class SimulatedDevices {
+        <<adapters>>
+        SimulatedPlateRecognizer
+        SimulatedBarrier
+        SimulatedPaymentGateway
+        SystemClock
+    }
+
+    HttpServer --> Router : dispatches through
+    Router --> BaseController : calls handler of
+    BaseController --> Application : asks for a service
+    BaseController ..> Views : chooses a page
+    Application *-- Services : creates and connects
+    Application *-- SqlitePermitRepository
+    Application o-- SimulatedDevices : receives
+    Services --> Models : apply rules through
+    Services ..> PermitRepository : depend on the interface
+    PermitRepository <|.. SqlitePermitRepository
+    SqlitePermitRepository --> Database

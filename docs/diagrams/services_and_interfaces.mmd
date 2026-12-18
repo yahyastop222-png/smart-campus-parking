@@ -1,0 +1,153 @@
+classDiagram
+    direction LR
+
+    class GateAccessService {
+        +handleVehicle(gate, direction, frame) GateDecision
+        +handleQrScan(gate, direction, code, token) GateDecision
+        +manualOverride(gate, officer, reason) GateDecision
+        +setGateOnline(gate, online)
+    }
+    class PermitService {
+        +offersFor(member) list
+        +requestPermit(member, zone, plan, plates) DigitalPermit
+        +requestRenewal(member, permit, plan) DigitalPermit
+        +approveHeldRequest(permit, admin)
+        +rejectHeldRequest(permit, admin, reason)
+        +linkVehicle(member, permit, plate)
+        +onPaymentCompleted(payment)
+    }
+    class VisitorPassService {
+        +requestPass(form) VisitorPass
+        +sponsor(pass, host)
+        +recordEntry(pass, gate)
+        +quoteExit(pass) ExitQuote
+        +completeExit(pass)
+    }
+    class ParkingSpaceService {
+        +availability() list
+        +reserveNearestSpot(zone, plate) ParkingSpot
+        +vehicleArrived(lot, plate) OccupancyUpdate
+        +vehicleDeparted(lot, plate) OccupancyUpdate
+        +releaseExpiredReservations()
+    }
+    class ViolationService {
+        +checkParkedVehicle(plate, lot) VehicleCheck
+        +issueTicket(officer, plate, lot, rule, notes, photos) Violation
+        +submitAppeal(member, ticket, reason)
+        +decideAppeal(admin, appeal, accepted, note)
+        +onPaymentCompleted(payment)
+    }
+    class PaymentService {
+        +pay(payable, method, token) Payment
+        +confirmCashPayment(payment, officer)
+        +refund(payment, amount, reason, officer) Refund
+        +addListener(listener)
+    }
+    class VehicleService {
+        +registerVehicle(owner, plate, model, color, document) Vehicle
+        +removeVehicle(owner, vehicle)
+    }
+    class AuthService {
+        +login(email, password) User
+        +changePassword(user, current, next)
+    }
+    class AdminService {
+        +addTariff(admin, tariff)
+        +updateLotCapacity(admin, lot, capacity) CapacityChange
+        +updateFineRule(admin, code, amount)
+    }
+    class ReportService {
+        +generate(from, to) SystemReport
+        +toCsv(report) string
+    }
+    class MaintenanceService {
+        +runAll()
+        +purgeOldAccessLogs() int
+    }
+
+    class FeeStrategy {
+        <<interface>>
+        +calculate(parked, hourlyRate) Money
+        +describe(parked, hourlyRate) string
+    }
+    class ProRataHourlyFee
+    class GracePeriodFee
+    class HostSponsoredFee
+    FeeStrategy <|.. ProRataHourlyFee
+    FeeStrategy <|.. GracePeriodFee
+    FeeStrategy <|.. HostSponsoredFee
+    GracePeriodFee o-- FeeStrategy : wraps
+
+    class FinePolicy {
+        <<interface>>
+        +fineFor(rule, priorOffences) Money
+    }
+    class RulebookFinePolicy
+    class RepeatOffenderFinePolicy
+    FinePolicy <|.. RulebookFinePolicy
+    FinePolicy <|.. RepeatOffenderFinePolicy
+    RepeatOffenderFinePolicy o-- FinePolicy : wraps
+
+    class PaymentProcessor {
+        <<interface>>
+        +method() PaymentMethod
+        +process(request) ProcessorOutcome
+    }
+    class GatewayPaymentProcessor
+    class CashPaymentProcessor
+    PaymentProcessor <|.. GatewayPaymentProcessor
+    PaymentProcessor <|.. CashPaymentProcessor
+
+    class PaymentListener {
+        <<interface>>
+        +onPaymentCompleted(payment)
+    }
+    PaymentListener <|.. PermitService
+    PaymentListener <|.. VisitorPassService
+    PaymentListener <|.. ViolationService
+
+    class Clock {
+        <<interface>>
+        +now() TimePoint
+    }
+    class PaymentGateway {
+        <<interface>>
+        +charge(amount, token, description) GatewayResult
+        +refund(reference, amount) GatewayResult
+    }
+    class PlateRecognizer {
+        <<interface>>
+        +recognize(frame) PlateReading
+    }
+    class Barrier {
+        <<interface>>
+        +open(gateId) bool
+    }
+    class Notifier {
+        <<interface>>
+        +notifyUser(user, title, body, link)
+        +notifyRole(role, title, body, link)
+    }
+    class PasswordHasher {
+        <<interface>>
+        +hash(password, salt) string
+    }
+    class AllowListSynchronizer {
+        <<interface>>
+        +syncAllowLists()
+    }
+
+    GateAccessService ..> PlateRecognizer
+    GateAccessService ..> Barrier
+    GateAccessService ..> Notifier
+    GateAccessService ..> Clock
+    GateAccessService ..> ParkingSpaceService
+    GateAccessService ..> VisitorPassService
+    GatewayPaymentProcessor ..> PaymentGateway
+    PaymentService ..> PaymentProcessor
+    PaymentService ..> PaymentListener
+    VisitorPassService ..> FeeStrategy
+    ViolationService ..> FinePolicy
+    ViolationService ..> Notifier
+    PermitService ..> AllowListSynchronizer
+    AuthService ..> PasswordHasher

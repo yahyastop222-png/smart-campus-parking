@@ -1,0 +1,27 @@
+# Runtime data: the SQLite file and uploaded documents are created when the program runs
+/data/
+
+# Build outputs
+/build/
+/build-*/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+CMakeSettings.json
+
+# Visual Studio / VS Code / CLion
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Claude Code: personal settings stay local
+.claude/settings.local.json
+
+# Screenshots written by the browser tests (results/manual_results.json is kept)
+/tools/browser-tests/results/screenshots/

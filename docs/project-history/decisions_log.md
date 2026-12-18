@@ -1,0 +1,94 @@
+# Project history and decisions log
+
+How Phase 3 was produced, in order, with every choice the team made. The design reasoning behind each
+choice is in [../design_decisions.md](../design_decisions.md); this file records *who decided what and
+when*, so that work can continue in another tool (Claude Code) without losing context.
+
+All work up to 17 December 2026 was done with Claude in the Claude app.
+
+## 1. Study of Phases 1 and 2 (before any code)
+
+The team uploaded the Phase 1 requirements PDF, the Phase 2 design PDF and the ten `.drawio` sources
+(now in [../course-material/](../course-material/)) and asked for:
+
+- a brief of what Phase 3 requires and how to do it well;
+- a detailed prompt to build it: [phase3_build_prompt.md](phase3_build_prompt.md);
+- study notes for the discussion: [phase3_study_guide_before_build.md](phase3_study_guide_before_build.md).
+
+Both documents were written before the build and before the team chose C++. They suggest Python or
+Java; where they differ from the finished project, the project's own documents win
+(`docs/discussion_guide.md` replaces the study guide).
+
+## 2. Choices made by the team before the build
+
+| Question | Team's answer |
+|---|---|
+| Programming language | **C++** (C++17 was used) |
+| Interface | **Web pages in a browser** |
+| Storage | **SQLite database file** |
+| Build machine | **Windows, Visual Studio 2022** |
+| A vehicle with an unpaid ticket at the gate | **Alert Security always; block only when the fine is overdue** |
+| Permit approval | **Automatic, with a Parking Admin for held cases** |
+| Cash payments | **Also allow cash** (members reserve, a Finance Officer confirms; visitor exit stays gateway-only) |
+| Currency and prices | **EGP; annual permit EGP 4,000** |
+| Other default values (weekly 100, monthly 300, visitor 10/h per minute, grace 15 min, 3 vehicles, fines 200/150/100/500, fine due 14 days, appeal 7 days, spot hold 10 min) | **Accepted** |
+| Cash flow as described | **OK** |
+
+Interpretation note: "annually 4k EGP" was read as the annual plan costing EGP 4,000, with weekly and
+monthly kept at the proposed 100 and 300.
+
+Values added during the build that the team has **not yet confirmed**:
+
+- Repeat-offender surcharge: +25% per earlier confirmed ticket, capped at +100% (SD-5 mentions it
+  without numbers). Set `repeatOffenderSurchargePercent` to 0 in `src/config/AppConfig.h` to disable.
+- Permits sold per zone: up to 200% of the zone's spaces (`permitAllocationPercent`).
+
+## 3. Build (17 December 2026)
+
+Order of work: project skeleton and vendored libraries; models (Section 11 refined); SQLite
+repositories; services; simulated devices and composition root; automated tests; web interface
+(controllers, views, styles); documentation; packaging.
+
+Design refinements are listed in [../design_changes.md](../design_changes.md) (by SOLID principle) and
+contradictions between Phase 2 diagrams in [../design_decisions.md](../design_decisions.md).
+
+## 4. Verification done before hand-over
+
+| Check | Result |
+|---|---|
+| Build with GCC 13.3 (`-Wall -Wextra -Wpedantic -Wconversion -Wshadow`) | No warnings |
+| Build with Clang 18, warnings as errors | Passes |
+| Cross-compile for Windows (zig/MinGW, not MSVC) | Compiles and links; could not be run |
+| Automated tests (GoogleTest) | 70 of 70 pass, including AT01 to AT08 |
+| Header-include check (`tools/check_includes.py`) | No problems |
+| 26 manual test cases in Chrome on a fresh database (`tools/browser-tests/manual_tests.py`) | All as expected; results in `docs/manual_testing.md` |
+| Demo script Parts 1 to 6 in Chrome (`tools/browser-tests/demo_check.py`) | All steps OK, no HTTP errors, no script errors |
+| Clean copy unzipped and built from the README instructions | Builds, 70/70 tests pass |
+| Visual Studio 2022 / MSVC | **Not done yet**; first step for the team |
+
+Small fixes made during verification: wording "vehicle(s)" in the capacity warning; refunds the
+gateway rejects are now audited and alert the finance office (UC-09 6a); a test for UC-01 4c (missing
+document); the housekeeping message now says what it removed; duplicated QR-length constant moved to
+`common/Token.h`.
+
+## 5. Hand-over to Claude Code (18 December 2026)
+
+Added for working in Claude Code:
+
+- `CLAUDE.md`: the briefing Claude Code reads at the start of every session.
+- `.claude/skills/`: `/build-and-test`, `/check-docs`, `/browser-check`, `/discussion-prep`.
+- `.claude/settings.json`: allows the build and test commands to run without a prompt each time.
+- `docs/course-material/`: Phase 1 and 2 documents and diagram sources.
+- `docs/project-history/`: this log, the original build prompt and study guide.
+- `tools/`: the include checker and the browser test scripts with their fixtures and last results.
+
+## 6. Next steps for the team
+
+1. Build in Visual Studio 2022 and run `scp_tests`. Fix any MSVC-only errors (Claude Code can help;
+   paste the error lines).
+2. Create the GitHub repository and push (`docs/github_setup.md`); confirm the Actions run is green
+   on Windows and Linux.
+3. Decide on the two unconfirmed values in section 2.
+4. Repeat the manual test cases on Windows and add your own screenshots to `docs/manual_testing.md`.
+5. Each member studies their area from `docs/discussion_guide.md` section 12 and rehearses
+   `docs/demo_script.md`.
