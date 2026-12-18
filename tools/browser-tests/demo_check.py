@@ -11,7 +11,7 @@ BROWSER=sys.argv[2] if len(sys.argv) > 2 else "chromium"
 notes=[]; errors=[]
 def check(cond,msg): notes.append(("OK   " if cond else "FAIL ")+msg)
 with sync_playwright() as p:
-    b=p.chromium.launch(channel=None if BROWSER=="chromium" else BROWSER, headless=True); ctx=b.new_context(viewport={"width":1360,"height":900}); page=ctx.new_page()
+    b=p.chromium.launch(channel=None if BROWSER=="chromium" else BROWSER, headless=True); ctx=b.new_context(viewport={"width":1360,"height":900}, reduced_motion="reduce"); page=ctx.new_page()  # final values, no count-ups
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: errors.append(f"{r.status} {r.url}") if r.status>=400 else None)
     flash=lambda: " / ".join(page.locator(".flash").all_inner_texts())

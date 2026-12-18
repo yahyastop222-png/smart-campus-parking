@@ -10,7 +10,7 @@ GoogleTest tests in `tests/` (which test the model without any pages) and are ho
 | `make_manual_doc.py` | Rebuilds `docs/manual_testing.md` from `results/manual_results.json` |
 | `demo_check.py` | Follows `docs/demo_script.md` Parts 1 to 6 against a running program and prints OK or FAIL per step |
 | `fixtures/` | The small PDF and image uploaded as a registration document and a ticket photo |
-| `results/manual_results.json` | Results of the last run (17 December 2026, Linux) |
+| `results/manual_results.json` | Results of the last run (18 December 2026, Windows, Visual Studio 2022 build) |
 
 ## Setup (once)
 
@@ -31,7 +31,7 @@ Build the program first (see the main README). From the project root:
 python tools/browser-tests/manual_tests.py --exe build/smart_campus_parking
 #   Windows: --exe build\Release\smart_campus_parking.exe
 
-# Rewrite docs/manual_testing.md with the new results
+# Rewrite docs/manual_testing.md with the new results (this also clears the rows the team filled in)
 python tools/browser-tests/make_manual_doc.py --date "18 December 2026" --build "Windows, Visual Studio 2022, Release"
 
 # Demo script: start the program with --reset in another terminal first
@@ -42,6 +42,9 @@ Add `--browser chrome` (manual_tests.py) or a second argument `chrome` (demo_che
 installed Google Chrome instead of Playwright's Chromium.
 
 Both test scripts exit with code 1 if anything failed, so they can be used in CI.
+
+The browser runs with reduced motion turned on, so the pages skip their animations (for example the
+report figures counting up) and the scripts read and photograph the final values.
 
 ## When the pages change
 

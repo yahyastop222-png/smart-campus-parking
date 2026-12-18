@@ -19,9 +19,9 @@ keeps its data in one SQLite file and is used through web pages served by the pr
 |---|---|
 | Build | Visual Studio 2022 (MSVC), GCC and Clang; zero warnings |
 | Automated tests | 76 of 76 pass (8 acceptance, 25 model, 43 service) |
-| Manual tests | 26 cases with results in [manual_testing.md](manual_testing.md) |
+| Manual tests | 26 cases, all passing in a scripted browser run on Windows (18 December 2026); results in [manual_testing.md](manual_testing.md) |
 | Continuous build | GitHub Actions builds and tests every push on Windows and Ubuntu |
-| Repository | `github.com/yahyastop222-png/smart-campus-parking` (private until the team makes it public) |
+| Repository | https://github.com/yahyastop222-png/smart-campus-parking (public since 18 December 2026) |
 | Study material | [discussion_guide.md](discussion_guide.md) and 24 slides in [study_deck.pdf](study_deck.pdf) |
 
 ## 3. How to run it
@@ -135,6 +135,7 @@ Where Phase 2 documents disagreed, the team chose (details in [design_decisions.
 | Study slides (Claude and PDF) | Discussion preparation |
 | Monthly EGP 300 -> 800, weekly EGP 100 -> 250 | So each longer plan is the better deal |
 | Repeat-offender surcharge and 200% allocation confirmed | They were the last open values |
+| Owners agreed for the four areas; repository made public | Every follow-up question has an owner; the examiner can open the code |
 
 Every change has its tests and is recorded with its date in
 [project-history/decisions_log.md](project-history/decisions_log.md).
@@ -145,13 +146,29 @@ No HTTPS or database encryption; no native phone apps (the pages work in a phone
 ticket queue for officers (UC-07 6b); sessions are kept in memory, so a restart signs everyone out;
 one request at a time. Hardware and the bank are simulated.
 
-## 10. Left for the team
+## 10. Who owns which part
 
-1. Make the GitHub repository public, or add the examiner, so it can be opened (Settings ->
-   Change visibility, or Collaborators).
-2. Agree who owns each of the four areas (discussion guide, section 12) and type the names on the
-   "Who should know what" slide.
-3. Repeat the 26 manual cases on Windows, tick the last row of each and add screenshots to
-   [manual_testing.md](manual_testing.md); each member commits their own part under their own name.
-4. Each member studies their area and rehearses [demo_script.md](demo_script.md) with
+Agreed by the team on 18 December 2026. Everyone can answer the basics (what the system does, MVC,
+OOP, SOLID); each owner also knows the files of their area in depth and repeats its manual cases.
+Files per area: [discussion_guide.md](discussion_guide.md), section 12. How to set it up on GitHub:
+[github_setup.md](github_setup.md), section 8.
+
+| Area | Owner | Manual cases |
+|---|---|---|
+| 1. Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24 |
+| 2. Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19 |
+| 3. Violations, admin, finance, reports | Moaz Mostafa Mohamed Ahmed | MT-07, MT-08, MT-16, MT-20, MT-21, MT-22, MT-25 |
+| 4. Database, tests, build | Yahya Saleh Ibrahim Mohamed | MT-04, MT-23, MT-26, and the automated tests |
+
+## 11. Left for the team
+
+Done on 18 December 2026: the repository is public, the owners above are agreed and on the "Who
+should know what" slide, and all 26 manual cases passed in a scripted browser run on Windows.
+
+1. Yahya invites the other three as collaborators (Settings > Collaborators > Add people) and each
+   accepts the e-mail. Optionally, one GitHub issue per area, assigned to its owner.
+2. Each member repeats their own manual cases by hand, fills in the "Repeated by the team" row with
+   their name, adds a screenshot, and commits it from their own GitHub account
+   ([github_setup.md](github_setup.md), section 8).
+3. Each member studies their area and rehearses [demo_script.md](demo_script.md) with
    `2 - Start with clean demo data.bat`.

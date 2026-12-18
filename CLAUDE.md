@@ -165,8 +165,8 @@ Full reasoning in `docs/design_decisions.md`.
   commit d997483) both passed on 2026-12-18.
 - Known limits (README): no HTTPS or database encryption, no native phone apps, no offline ticket
   queue for officers (UC-07 6b), sessions in memory, one request at a time.
-- `docs/manual_testing.md` results come from a Linux run; each case has a row for the team to repeat
-  it on Windows and add screenshots.
+- `docs/manual_testing.md` results come from a scripted Windows run (18 December 2026, Playwright,
+  reduced motion); each case has a row for a team member to repeat it by hand and add screenshots.
 
 ## Working with this user
 

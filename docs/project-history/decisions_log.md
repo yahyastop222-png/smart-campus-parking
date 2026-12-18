@@ -91,8 +91,10 @@ Added for working in Claude Code:
    Ubuntu.
 3. ~~Decide on the two unconfirmed values in section 2.~~ Both confirmed on 18 December 2026.
 4. Repeat the manual test cases on Windows and add your own screenshots to `docs/manual_testing.md`.
+   The scripted Windows run was done on 18 December 2026; each member still repeats their own cases
+   by hand (split in `docs/discussion_guide.md` section 12).
 5. Each member studies their area from `docs/discussion_guide.md` section 12 and rehearses
-   `docs/demo_script.md`.
+   `docs/demo_script.md`. Owners agreed on 18 December 2026.
 
 ## 7. Additions after hand-over (18 December 2026)
 
@@ -138,3 +140,13 @@ A review of every value and rule for whether they make sense together led to the
 Checked and left as they are: a EGP 200 "no permit" fine is lower than a monthly permit, but a car
 without a permit is refused at the gate, so skipping the permit is not a cheaper way in; the appeal
 window (7 days) closes before a fine is due (14 days). Tests: 76 of 76 pass.
+
+### Owners, public repository and a Windows test run (18 December 2026)
+
+| Item | Decision or result |
+|---|---|
+| Area owners | Accounts, vehicles, permits, payments: Mohammed Waleed Mohammed. Gate, visitors, parking spaces: Mohamed Ahmed Fathi Qassem. Violations, admin, finance, reports: Moaz Mostafa Mohamed Ahmed. Database, tests, build: Yahya Saleh Ibrahim Mohamed. Each owner also repeats the manual cases of their area. Written into `docs/discussion_guide.md` section 12, `docs/github_setup.md` section 8, the recap and the "Who should know what" slide. |
+| Repository | Made public, so the examiner can open it without an invitation. Yahya invites the other three as collaborators. |
+| Browser tests on Windows | Python and Playwright installed. All 26 manual cases and all demo-script steps passed against the Visual Studio build. `docs/manual_testing.md` was regenerated from this run; the screenshots that showed old prices (permit, payments, reports) were replaced. |
+| Browser test fix | The report figures count up from zero as an animation, and the script had read one mid-count. The scripts now ask the browser for reduced motion, which the pages already honour, so they read final values. |
+| Portable copy | Now also carries the recap, the study slides (PDF), the discussion guide and the demo script in a `docs` folder. |

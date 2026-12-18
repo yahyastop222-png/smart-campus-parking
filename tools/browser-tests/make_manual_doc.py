@@ -1,14 +1,14 @@
 """Rebuilds docs/manual_testing.md from results/manual_results.json (written by manual_tests.py).
 
-  python tools/browser-tests/make_manual_doc.py --date "18 December 2026" --build "Windows, Visual Studio 2022, Release"
+  python tools/browser-tests/make_manual_doc.py --date "18 December 2026" --build "Windows, Visual Studio 2022, Release" --browser "Chromium (Playwright)"
 """
 import argparse, json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ap = argparse.ArgumentParser()
-ap.add_argument("--date", default="17 December 2026")
-ap.add_argument("--build", default="Linux, GCC 13.3, CMake 3.28, Debug")
-ap.add_argument("--browser", default="Google Chrome")
+ap.add_argument("--date", default="18 December 2026")
+ap.add_argument("--build", default="Windows, Visual Studio 2022, Release")
+ap.add_argument("--browser", default="Chromium (Playwright)")
 args = ap.parse_args()
 A=json.load(open(os.path.join(HERE, "results", "manual_results.json")))
 def act(*keys): return "<br>".join(A[k].replace("|","/").replace("  ==>  ","<br>then: ") for k in keys)
@@ -137,15 +137,15 @@ AT-08), then the main exception flows of the use cases.
 The **Actual result** text of every case is copied from what the pages showed during that run. Decision
 times, payment references and dates will differ on another run.
 
-The monthly permit price changed from EGP 300 to EGP 800 on 18 December 2026. MT-03, MT-11 and MT-22, the
-cases that show that price, were repeated that day on the Windows build (Visual Studio 2022) with the
-same steps sent as web requests, and their actual results below come from that run. The weekly price
-changed from EGP 100 to EGP 250 the same day; no manual case shows the weekly price. The revenue total
-in MT-25 (EGP 4,520.00) comes from the 17 December run, before both price changes.
+The run used the current prices (weekly EGP 250, monthly EGP 800, annual EGP 4,000). An earlier run on
+17 December 2026 (Linux, GCC 13, Google Chrome, old prices) passed the same 26 cases. The browser was
+set to reduced motion so the pages skip their animations and the script reads final values.
 
 **Before submitting, the team should repeat the cases on their own Windows build**, tick the last row
 of each case and add their own screenshots. Where a screenshot from the run above exists it is
-linked; `[ ]` marks where the team's own screenshot goes.
+linked; `[ ]` marks where the team's own screenshot goes. Who repeats which case is in section 12 of
+[discussion_guide.md](discussion_guide.md); how to do it and commit it is section 8 of
+[github_setup.md](github_setup.md).
 
 To start from a clean state: run the program with `--reset`. Use two browser tabs: one signed in,
 one on the **Gate** / **Cameras, clock and devices** screens.

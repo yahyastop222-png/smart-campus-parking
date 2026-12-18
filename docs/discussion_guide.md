@@ -350,12 +350,17 @@ Answer truthfully from your own commit history; see section 12 for the areas.
 
 ## 12. Who should know what
 
-Everyone should be able to answer sections 1 to 4. Beyond that, split the depth so that any follow-up
-question has an owner:
+Everyone should be able to answer sections 1 to 4. Beyond that, the depth is split so that any
+follow-up question has an owner (agreed by the team on 18 December 2026):
 
-| Area | Files to know well |
-|---|---|
-| Accounts, vehicles, permits, payments | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` |
-| Gate, visitors, parking spaces | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` |
-| Violations, admin, finance, reports | `ViolationService`, `FinePolicy`, `AdminService`, `ReportService`, `Violation`, `Appeal`, `StaffControllers.cpp`, `ViolationController.cpp` |
-| Database, tests, build | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` |
+| Area | Owner | Files to know well | Manual cases to repeat |
+|---|---|---|---|
+| Accounts, vehicles, permits, payments | Mohammed Waleed Mohammed | `AuthService`, `VehicleService`, `PermitService`, `PaymentService`, `DigitalPermit`, `Payment`, `MemberControllers.cpp`, `PaymentController.cpp` | MT-03, MT-09, MT-10, MT-11, MT-12, MT-24 |
+| Gate, visitors, parking spaces | Mohamed Ahmed Fathi Qassem | `GateAccessService`, `VisitorPassService`, `ParkingSpaceService`, `FeeStrategy`, `ParkingLot`, `ParkingSpot`, `GateControllers.cpp` | MT-01, MT-02, MT-05, MT-06, MT-13, MT-14, MT-15, MT-17, MT-18, MT-19 |
+| Violations, admin, finance, reports | Moaz Mostafa Mohamed Ahmed | `ViolationService`, `FinePolicy`, `AdminService`, `ReportService`, `Violation`, `Appeal`, `StaffControllers.cpp`, `ViolationController.cpp` | MT-07, MT-08, MT-16, MT-20, MT-21, MT-22, MT-25 |
+| Database, tests, build | Yahya Saleh Ibrahim Mohamed | `src/repositories/`, `Schema.cpp`, `tests/`, `CMakeLists.txt`, `Application.cpp`, `ShowcaseDataSeeder.cpp`, `.github/workflows/build.yml` | MT-04, MT-23, MT-26, plus the 76 automated tests |
+
+The gate cases are short (one or two clicks each), which is why that list is the longest. Some cases
+need an earlier one first (the *Preconditions* row of each case in
+[manual_testing.md](manual_testing.md) says which); start from `--reset` and do those steps too.
+How to set this up on GitHub: section 8 of [github_setup.md](github_setup.md).

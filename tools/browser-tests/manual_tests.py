@@ -34,7 +34,9 @@ start(True)
 try:
   with sync_playwright() as p:
     b=p.chromium.launch(channel=None if args.browser=="chromium" else args.browser, headless=True)
-    ctx=b.new_context(viewport={"width":1360,"height":900})
+    # Reduced motion: the pages skip their animations (count-ups, fades), so the script reads and
+    # photographs final values, not numbers halfway through counting up.
+    ctx=b.new_context(viewport={"width":1360,"height":900}, reduced_motion="reduce")
     page=ctx.new_page()
     page.on("pageerror", lambda e: errors.append(str(e)))
     def shot(name): page.screenshot(path=OUT+name+".png", full_page=True)
