@@ -53,6 +53,15 @@ public:
     /// UC-06 5a: the named host covers the visitor's fee.
     VisitorPass sponsor(Id hostMemberId, Id passId);
 
+    /// A visitor holds a spot from the pass page, like a member from the map:
+    /// either the one they click or the nearest free one. Only in the Visitor
+    /// zone, and only while the pass can still be used. Throws ValidationError,
+    /// AuthorizationError, NotFoundError or CapacityError.
+    bool canHoldSpot(const VisitorPass& pass) const;
+    SpotAssignment holdChosenSpot(const VisitorPass& pass, Id lotId, Id spotId);
+    /// Returns nothing when the lot is full.
+    std::optional<SpotAssignment> holdNearestSpot(const VisitorPass& pass, Id lotId);
+
     /// UC-06 step 3: stamps the entry time and freezes the hourly rate in force.
     VisitorPass recordEntry(const VisitorPass& pass, Id lotId);
 
@@ -73,6 +82,7 @@ public:
 private:
     /// Chooses the fee rule for a pass (the only place that knows which strategies exist).
     std::unique_ptr<FeeStrategy> feeStrategyFor(const VisitorPass& pass) const;
+    void requireCanHoldSpotIn(const VisitorPass& pass, Id lotId) const;
 
     VisitorPassRepository& passes_;
     UserRepository& users_;

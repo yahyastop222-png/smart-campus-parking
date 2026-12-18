@@ -48,6 +48,11 @@ public:
     ParkingSpot* findClosestEmptySpot();
     /// The spot reserved for or occupied by this plate, or nullptr.
     ParkingSpot* findSpotHeldFor(const std::string& plate);
+    /// The spot reserved (held, not yet parked in) for this plate, or nullptr.
+    ParkingSpot* findReservationFor(const std::string& plate);
+    /// A spot the driver picked on the map. It must be free, and the lot must still
+    /// have room under its capacity (UC-08 5b). Throws NotFoundError or CapacityError.
+    ParkingSpot& spotToHold(Id spotId);
     /// Throws NotFoundError if the spot is not in this lot.
     ParkingSpot& spot(Id spotId);
     /// Positional access, used by the repository to give ids to newly created spots.

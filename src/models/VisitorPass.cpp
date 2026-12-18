@@ -106,6 +106,10 @@ void VisitorPass::recordExit(TimePoint time, Money fee) {
     calculatedFee_ = fee;
 }
 
+bool VisitorPass::canHoldSpot(TimePoint now) const {
+    return status_ == VisitorPassStatus::Inside || (status_ == VisitorPassStatus::Issued && !isExpired(now));
+}
+
 void VisitorPass::close() {
     if (status_ != VisitorPassStatus::Inside || !exitTime_.has_value()) {
         throw InvalidStateTransitionError("A visitor pass can only be closed after its exit has been recorded.");

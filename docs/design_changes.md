@@ -126,7 +126,7 @@ to other parts of the system (`Payment.processGatewayPayment` talked to the bank
 | `User.updateProfile` | `User::updateProfile` (validation), called by `AuthService::updateProfile` |
 | `CampusMember.registerVehicle` | `VehicleService::registerVehicle`, `Vehicle::registerNew` |
 | `CampusMember.purchasePermit` | `PermitService::requestPermit`, then `PaymentService::pay` |
-| `CampusMember.viewAvailableSpots` | `ParkingSpaceService::availability`, `reserveNearestSpot` |
+| `CampusMember.viewAvailableSpots` | `ParkingSpaceService::availability`, `reserveNearestSpot`, `reserveChosenSpot` |
 | `CampusMember.appealViolation` | `ViolationService::submitAppeal`, `Violation::submitAppeal` |
 | `SecurityOfficer.scanVehiclePlate`, `verifyPermitStatus` | `ViolationService::checkParkedVehicle` |
 | `SecurityOfficer.issueViolation`, `attachEvidencePhoto` | `ViolationService::issueTicket`, `Violation::addPhotoEvidence` |

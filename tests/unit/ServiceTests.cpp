@@ -4,10 +4,14 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cstdio>
 #include <memory>
+#include <optional>
+#include <set>
 #include <string>
 
+#include "app/ShowcaseDataSeeder.h"
 #include "common/Errors.h"
 #include "services/FeeStrategy.h"
 #include "services/FinePolicy.h"
@@ -328,6 +332,47 @@ TEST_F(ServiceTest, UC03_ExitClosesTheSessionAndFreesTheSpot) {
     EXPECT_EQ(*system.logsFor("ABC1234").front().exitTimestamp(), system.clock.now());
 }
 
+TEST_F(ServiceTest, UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar) {
+    const CampusMember student = system.addStudent();
+    system.registerCar(student, "ABC1234");
+    system.buyActivePermit(student, {"ABC1234"});
+    const ParkingLot lot = system.lotOf(ZoneType::Student);
+    const Id fifth = lot.spots().at(4).id();
+    const Id seventh = lot.spots().at(6).id();
+    const int availableBefore = app.parking().availableInZone(ZoneType::Student);
+
+    const SpotAssignment chosen = app.parking().reserveChosenSpot(lot.id(), fifth, "abc 1234");
+    EXPECT_EQ(chosen.spotId, fifth) << "the spot the driver clicked, not the nearest one";
+    EXPECT_EQ(chosen.heldUntil, system.clock.now() + Minutes(app.config().spotReservationMinutes));
+    EXPECT_EQ(app.parking().getLot(lot.id()).spot(fifth).heldForPlate(), "ABC1234");
+
+    // Choosing another spot moves the hold.
+    app.parking().reserveChosenSpot(lot.id(), seventh, "ABC1234");
+    EXPECT_EQ(app.parking().getLot(lot.id()).spot(fifth).status(), SpotStatus::Available);
+    EXPECT_EQ(app.parking().getLot(lot.id()).spot(seventh).status(), SpotStatus::Reserved);
+    EXPECT_EQ(app.parking().availableInZone(ZoneType::Student), availableBefore - 1);
+
+    // A spot that is not free cannot be chosen, and the existing hold is untouched.
+    const Id taken = lot.spots().at(0).id();
+    app.parking().vehicleArrived(lot.id(), taken);
+    EXPECT_THROW(app.parking().reserveChosenSpot(lot.id(), taken, "ABC1234"), CapacityError);
+    EXPECT_EQ(app.parking().getLot(lot.id()).spot(seventh).status(), SpotStatus::Reserved);
+
+    // A hold in another lot is released too: one spot per car.
+    const ParkingLot staffLot = system.lotOf(ZoneType::Staff);
+    const std::optional<SpotAssignment> elsewhere = app.parking().reserveNearestSpot(staffLot.id(), "ABC1234");
+    ASSERT_TRUE(elsewhere.has_value());
+    EXPECT_EQ(app.parking().getLot(lot.id()).spot(seventh).status(), SpotStatus::Available);
+    app.parking().reserveChosenSpot(lot.id(), seventh, "ABC1234");
+    EXPECT_EQ(app.parking().getLot(staffLot.id()).spot(elsewhere->spotId).status(), SpotStatus::Available);
+
+    // At the gate the car keeps the spot it chose (UC-03 step 5).
+    const GateDecision entry = app.gate().handleVehicle(system.gateOf(ZoneType::Student), GateDirection::Entry,
+                                                        TestSystem::frame("ABC1234"));
+    EXPECT_EQ(entry.outcome, GateOutcome::Allowed) << entry.reason;
+    EXPECT_NE(entry.directions.find(lot.spots().at(6).spotCode()), std::string::npos) << entry.directions;
+}
+
 TEST_F(ServiceTest, UC03_3d_OfflineGateUsesItsBackupAllowList) {
     const CampusMember student = system.addStudent();
     system.registerCar(student, "ABC1234");
@@ -394,6 +439,33 @@ TEST_F(ServiceTest, UC05_3b_NoPassWhenVisitorParkingIsFull) {
     request.plateNumber = "VIS100";
     request.visitTime = system.clock.now();
     EXPECT_THROW(app.visitorPasses().requestPass(request), CapacityError);
+}
+
+TEST_F(ServiceTest, UC05_VisitorChoosesASpotInTheVisitorLotWhileThePassIsValid) {
+    VisitorPassRequest request;
+    request.visitorName = "Nour";
+    request.contact = "01001112223";
+    request.plateNumber = "VIS100";
+    request.visitTime = system.clock.now();
+    const VisitorPass pass = app.visitorPasses().requestPass(request);
+    const ParkingLot visitorLot = system.lotOf(ZoneType::Visitor);
+    const ParkingLot studentLot = system.lotOf(ZoneType::Student);
+
+    EXPECT_THROW(app.visitorPasses().holdChosenSpot(pass, studentLot.id(), studentLot.spots().front().id()),
+                 AuthorizationError)
+        << "visitors park in the visitor lot only";
+
+    const SpotAssignment held =
+        app.visitorPasses().holdChosenSpot(pass, visitorLot.id(), visitorLot.spots().at(2).id());
+    EXPECT_EQ(app.parking().getLot(visitorLot.id()).spot(held.spotId).heldForPlate(), "VIS100");
+    const std::optional<SpotAssignment> nearest = app.visitorPasses().holdNearestSpot(pass, visitorLot.id());
+    ASSERT_TRUE(nearest.has_value());
+    EXPECT_EQ(nearest->spotId, held.spotId) << "asking for the nearest keeps the spot already held";
+
+    // An unused pass is valid for 24 hours; after that no spot can be held for it.
+    system.clock.advance(Hours(25));
+    EXPECT_FALSE(app.visitorPasses().canHoldSpot(pass));
+    EXPECT_THROW(app.visitorPasses().holdNearestSpot(pass, visitorLot.id()), ValidationError);
 }
 
 TEST_F(ServiceTest, UC06_5a_ExitWithinGracePeriodOrWithSponsorIsFree) {
@@ -710,6 +782,80 @@ TEST_F(ServiceTest, DataSurvivesClosingAndReopeningTheDatabaseFile) {
         EXPECT_EQ(second.parking().lots().size(), 4U);
     }
     std::remove(path.c_str());
+}
+
+// --- Full demo data --------------------------------------------------------------
+
+/// The "full demo" is built only through the services, so it must run without a
+/// single rule being broken and leave records of every kind for the screens.
+TEST(ShowcaseDataTest, FullDemoRunsThroughTheRulesAndCoversEveryState) {
+    FakeClock clock;
+    SimulatedPaymentGateway gateway;  // the seeder pays with the simulated provider's tokens
+    SimulatedPlateRecognizer recognizer;
+    SimulatedBarrier barrier;
+    Sha256PasswordHasher hasher;
+    Application app(":memory:", ExternalSystems{clock, gateway, recognizer, barrier, hasher});
+    const TimePoint startedAt = clock.now();
+
+    ShowcaseDataSeeder(app, [&clock](TimePoint time) {
+        clock.advance(std::chrono::duration_cast<std::chrono::seconds>(time - clock.now()));
+    }).seed();
+    EXPECT_EQ(clock.now(), startedAt) << "the seeder comes back to the time it started";
+    app.maintenance().runAll();
+
+    std::set<PermitStatus> permits;
+    for (const DigitalPermit& permit : app.permitRepository().findAll()) {
+        permits.insert(permit.status());
+    }
+    for (const PermitStatus status : {PermitStatus::Active, PermitStatus::Expired, PermitStatus::Suspended,
+                                      PermitStatus::PendingValidation, PermitStatus::PendingPayment,
+                                      PermitStatus::Rejected}) {
+        EXPECT_EQ(permits.count(status), 1U) << "no permit is " << toLabel(status);
+    }
+
+    std::set<ViolationStatus> tickets;
+    for (const Violation& violation : app.violations().allTickets()) {
+        tickets.insert(violation.status());
+    }
+    for (const ViolationStatus status :
+         {ViolationStatus::Unpaid, ViolationStatus::UnderAppeal, ViolationStatus::Paid, ViolationStatus::Waived}) {
+        EXPECT_EQ(tickets.count(status), 1U) << "no ticket is " << toLabel(status);
+    }
+
+    std::set<VisitorPassStatus> visitors;
+    for (const VisitorPass& pass : app.visitorPasses().allPasses()) {
+        visitors.insert(pass.status());
+    }
+    EXPECT_EQ(visitors.size(), 4U) << "Issued, Inside, Closed and Expired passes";
+
+    std::set<PaymentStatus> payments;
+    for (const Payment& payment : app.payments().allPayments()) {
+        payments.insert(payment.status());
+    }
+    EXPECT_EQ(payments.size(), 5U) << "Completed, Pending, Failed, Refunded and PartiallyRefunded payments";
+
+    int granted = 0;
+    int denied = 0;
+    for (const AccessLog& log : app.gate().accessLogs()) {
+        (log.wasGranted() ? granted : denied)++;
+    }
+    EXPECT_GT(granted, 50) << "two weeks of daily traffic";
+    EXPECT_GT(denied, 0) << "refused cars are part of the story too";
+
+    int occupied = 0;
+    int held = 0;
+    int closed = 0;
+    for (const ParkingLot& lot : app.parking().lots()) {
+        occupied += lot.occupiedCount();
+        held += lot.reservedCount();
+        closed += lot.outOfServiceCount();
+    }
+    EXPECT_GT(occupied, 5);
+    EXPECT_EQ(held, 1) << "tomorrow's visitor picked a bay";
+    EXPECT_EQ(closed, 2);
+    EXPECT_FALSE(app.violations().pendingAppeals().empty());
+    EXPECT_FALSE(app.payments().pendingCashPayments().empty());
+    EXPECT_FALSE(app.permits().heldRequests().empty());
 }
 
 }  // namespace scp::test

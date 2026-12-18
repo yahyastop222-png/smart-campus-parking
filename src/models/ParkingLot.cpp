@@ -99,6 +99,31 @@ ParkingSpot* ParkingLot::findSpotHeldFor(const std::string& plate) {
     return nullptr;
 }
 
+ParkingSpot* ParkingLot::findReservationFor(const std::string& plate) {
+    const std::string normalized = normalizePlate(plate);
+    if (normalized.empty()) {
+        return nullptr;
+    }
+    for (ParkingSpot& candidate : spots_) {
+        if (candidate.status() == SpotStatus::Reserved && candidate.heldForPlate() == normalized) {
+            return &candidate;
+        }
+    }
+    return nullptr;
+}
+
+ParkingSpot& ParkingLot::spotToHold(Id spotId) {
+    ParkingSpot& chosen = spot(spotId);
+    if (!chosen.isAvailable()) {
+        throw CapacityError("Spot " + chosen.spotCode() + " is no longer free (" + toLabel(chosen.status()) +
+                            "). Choose a spot that is shown as free on the map.");
+    }
+    if (isFull()) {
+        throw CapacityError(name_ + " is full. Choose a spot in another lot.");
+    }
+    return chosen;
+}
+
 ParkingSpot& ParkingLot::spot(Id spotId) {
     for (ParkingSpot& candidate : spots_) {
         if (candidate.id() == spotId) {

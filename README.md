@@ -15,17 +15,36 @@ Mohammed Waleed Mohammed
 
 ## Contents
 
-1. [Run it on Windows with Visual Studio 2022](#run-it-on-windows-with-visual-studio-2022)
-2. [Run it from a command line](#run-it-from-a-command-line)
-3. [Demo accounts](#demo-accounts)
-4. [Run the automated tests](#run-the-automated-tests)
-5. [A five-minute tour](#a-five-minute-tour)
-6. [How the code is organised](#how-the-code-is-organised)
-7. [Simulated in this prototype](#simulated-in-this-prototype)
-8. [Settings](#settings)
-9. [Where the data lives](#where-the-data-lives)
-10. [Documents](#documents)
-11. [Known limits](#known-limits)
+1. [Start it with a double-click](#start-it-with-a-double-click)
+2. [Run it on Windows with Visual Studio 2022](#run-it-on-windows-with-visual-studio-2022)
+3. [Run it from a command line](#run-it-from-a-command-line)
+4. [Demo accounts](#demo-accounts)
+5. [Run the automated tests](#run-the-automated-tests)
+6. [A five-minute tour](#a-five-minute-tour)
+7. [How the code is organised](#how-the-code-is-organised)
+8. [Simulated in this prototype](#simulated-in-this-prototype)
+9. [Settings](#settings)
+10. [Where the data lives](#where-the-data-lives)
+11. [Documents](#documents)
+12. [Known limits](#known-limits)
+
+## Start it with a double-click
+
+Once the program has been built (next section), the numbered files at the top of the project folder
+start it without opening Visual Studio. Each one opens a server window and then the browser at
+**http://localhost:8080**. Close the server window to stop the program.
+
+| File | What it does |
+|---|---|
+| `1 - Start Smart Campus Parking.bat` | Starts with the data already stored (the first time: the clean demo data) |
+| `2 - Start with clean demo data.bat` | Deletes the stored data and loads the [demo accounts](#demo-accounts) only |
+| `3 - Start with full demo data.bat` | Deletes the stored data and loads the demo accounts plus two weeks of campus activity |
+| `4 - Start for phones on the same Wi-Fi.bat` | Asks which data to use, then lets a phone on the same Wi-Fi open the pages; it prints the address to type on the phone |
+
+The files look for the program next to themselves first, then in `build\Release`. To run the system
+on a computer without Visual Studio, copy `smart_campus_parking.exe`, the `web` folder, the four
+files and the three Visual C++ runtime DLLs (`msvcp140.dll`, `vcruntime140.dll`,
+`vcruntime140_1.dll`) into one folder.
 
 ## Run it on Windows with Visual Studio 2022
 
@@ -73,6 +92,8 @@ Options:
 |---|---|
 | `--port N` | Listen on port N instead of 8080 |
 | `--reset` | Delete all stored data and load the demo data again |
+| `--full-demo` | Delete all stored data and load the demo data plus two weeks of activity ([full demo data](#full-demo-data)) |
+| `--lan` | Accept connections from other devices on the same network (phones); without it only this computer can open the pages |
 
 ## Demo accounts
 
@@ -93,6 +114,27 @@ Visitors do not have accounts. They use **Visitor pass** on the sign-in page.
 The demo campus has four lots, each with its own gate: Student Lot A (12 spaces), Staff Lot B (8),
 Visitor Lot C (6) and Accessible Lot D (4).
 
+### Full demo data
+
+`--full-demo` (or `3 - Start with full demo data.bat`) loads the accounts above and then plays two
+weeks of campus life through the real services, exactly as if people had clicked through the pages:
+cars entering and leaving every day, permits bought, renewed, held for the admin, rejected, paid in
+cash, declined and refunded, tickets issued, paid, appealed, waived and overdue, visitors with paid,
+free and unused passes, a gate going offline, an officer opening a barrier by hand, and an unknown
+car refused. Every page then has something to show: reports, logs, the cash desk, appeals,
+notifications and a busy parking map. It adds these accounts (same password):
+
+| Email | Who | What to look at |
+|---|---|---|
+| `karim@campus.edu` | Karim Adel, student | A ticket whose appeal was rejected, a partly refunded permit |
+| `nour@campus.edu` | Nour Hassan, student | An overdue fine, so the permit is suspended and the gate refuses her |
+| `hana@campus.edu` | Hana Youssef, student | One appeal accepted, one still waiting for the admin |
+| `ali@campus.edu` | Ali Mostafa, student | A rejected request and a permit waiting for a cash payment |
+| `mariam@campus.edu` | Mariam Fathy, student | A request held for the admin (Accessible zone) |
+| `ahmed.samy@campus.edu` | Ahmed Samy, staff | A permit paid in cash at the finance desk |
+| `khaled@campus.edu` | Dr. Khaled Ibrahim, faculty | Sponsored a visitor, so her exit was free |
+| `mostafa@campus.edu` | Mostafa Tarek, staff | A ticket paid in cash, a weekly permit |
+
 ## Run the automated tests
 
 The tests use GoogleTest and need no browser and no database file: each test builds the whole system
@@ -103,13 +145,13 @@ in memory with a fake clock and a fake payment gateway.
 - **Command line:** `ctest --test-dir build -C Release --output-on-failure`, or run
   `build\Release\scp_tests.exe` (Windows) / `./build/scp_tests` (Linux, macOS) directly.
 
-There are 70 tests:
+There are 74 tests:
 
 | File | What it covers |
 |---|---|
 | `tests/acceptance/AcceptanceTests.cpp` | The eight acceptance tests of Phase 2 Section 10, named `AT01_...` to `AT08_...`, each quoting the criteria it checks |
 | `tests/unit/ModelTests.cpp` | State transitions of permits, spots and tickets (STD-1, STD-2, STD-3), money, input validation, password hashing |
-| `tests/unit/ServiceTests.cpp` | Fee strategies, the fine policy, the use-case exception flows (UC-01 to UC-09), and that data survives closing and reopening the database |
+| `tests/unit/ServiceTests.cpp` | Fee strategies, the fine policy, the use-case exception flows (UC-01 to UC-09), choosing a parking bay, that data survives closing and reopening the database, and that the full demo data goes through the rules without an error |
 
 To run only the acceptance tests: `scp_tests --gtest_filter=AcceptanceTest.*`
 
@@ -135,6 +177,10 @@ everyone, so they can sit in a second browser tab during a demo.
 6. From the sign-in page choose **Visitor pass**, fill in the form, then use the pass at Gate 3. In
    the simulator move the clock forward two hours and scan the pass on the way out: the fee is
    EGP 20.00 and the barrier opens only after payment (AT-05).
+7. Sign in as `student@campus.edu` and open **Parking map**. Free bays in the zones of your permit
+   have a dashed yellow outline: click one to hold it for 10 minutes, or choose **Hold the nearest
+   spot**. Clicking another bay moves the hold. A visitor can do the same in the visitor lot from
+   the pass page.
 
 A longer script, with what to say at each step, is in [docs/demo_script.md](docs/demo_script.md).
 
@@ -233,7 +279,8 @@ The program creates `data/parking.db` (SQLite) and `data/uploads/` (registration
 ticket photos) inside the project folder the first time it runs. Data survives a restart. The `data`
 folder is listed in `.gitignore` and is never committed.
 
-To start again from the demo data, run with `--reset`, or simply delete the `data` folder.
+To start again from the demo data, run with `--reset`, or simply delete the `data` folder. To start
+again with the full demo data, run with `--full-demo`.
 
 The database has no column for card numbers. Passwords are stored as a salted SHA-256 hash (2,000
 rounds), never as text.

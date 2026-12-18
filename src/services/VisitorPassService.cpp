@@ -93,6 +93,29 @@ VisitorPass VisitorPassService::sponsor(Id hostMemberId, Id passId) {
     return pass;
 }
 
+bool VisitorPassService::canHoldSpot(const VisitorPass& pass) const {
+    return pass.canHoldSpot(clock_.now());
+}
+
+void VisitorPassService::requireCanHoldSpotIn(const VisitorPass& pass, Id lotId) const {
+    if (!canHoldSpot(pass)) {
+        throw ValidationError("This pass can no longer be used, so no spot can be held for it.");
+    }
+    if (parking_.getLot(lotId).zone() != ZoneType::Visitor) {
+        throw AuthorizationError("Visitors park in the visitor lot. Choose a free spot there.");
+    }
+}
+
+SpotAssignment VisitorPassService::holdChosenSpot(const VisitorPass& pass, Id lotId, Id spotId) {
+    requireCanHoldSpotIn(pass, lotId);
+    return parking_.reserveChosenSpot(lotId, spotId, pass.visitorPlate());
+}
+
+std::optional<SpotAssignment> VisitorPassService::holdNearestSpot(const VisitorPass& pass, Id lotId) {
+    requireCanHoldSpotIn(pass, lotId);
+    return parking_.reserveNearestSpot(lotId, pass.visitorPlate());
+}
+
 VisitorPass VisitorPassService::recordEntry(const VisitorPass& pass, Id lotId) {
     const TimePoint now = clock_.now();
     VisitorPass updated = pass;

@@ -57,6 +57,9 @@ public:
     std::optional<Id> hostMemberId() const { return hostMemberId_; }
     bool isHostSponsored() const { return hostSponsored_; }
     std::optional<Id> lotId() const { return lotId_; }
+    /// A spot may be held for the visitor while the pass can still be used:
+    /// before entry (within its validity) or while the car is inside.
+    bool canHoldSpot(TimePoint now) const;
 
     /// Names the campus member the visitor is coming to see (class diagram: "hosts").
     void attachHost(Id hostMemberId);

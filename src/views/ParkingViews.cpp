@@ -10,7 +10,8 @@ namespace scp::views {
 namespace {
 
 /// One painted bay. Its look depends only on the spot's status.
-std::string bay(const ParkingSpot& spot, const std::string& highlightPlate, bool cameraControls) {
+/// `choosable`: the bay is free in a lot the driver may use, so clicking it holds it.
+std::string bay(const ParkingSpot& spot, const std::string& highlightPlate, bool cameraControls, bool choosable) {
     std::string classes = "bay";
     std::string inside;
     std::string label = spot.spotCode() + ", " + toLabel(spot.status());
@@ -37,6 +38,9 @@ std::string bay(const ParkingSpot& spot, const std::string& highlightPlate, bool
     if (!highlightPlate.empty() && spot.isTaken() && spot.heldForPlate() == highlightPlate) {
         classes += " mine";
     }
+    if (choosable) {
+        classes += " choosable";
+    }
 
     std::ostringstream html;
     html << "<div class=\"" << classes << "\" title=\"" << esc(label) << "\">" << inside << "<span>"
@@ -48,6 +52,11 @@ std::string bay(const ParkingSpot& spot, const std::string& highlightPlate, bool
              << hiddenField("spot", std::to_string(spot.id())) << hiddenField("event", taken ? "depart" : "arrive")
              << "<button class=\"bay-toggle\" aria-label=\"" << esc(spot.spotCode())
              << (taken ? ": car leaves" : ": car arrives") << "\">toggle</button></form>";
+    } else if (choosable) {
+        // The driver picks this bay. The button belongs to the form around the whole map,
+        // which also carries the vehicle (members) or the pass (visitors).
+        html << "<button class=\"bay-pick\" name=\"spot\" value=\"" << spot.lotId() << "-" << spot.id()
+             << "\" aria-label=\"Hold spot " << esc(spot.spotCode()) << "\">Hold</button>";
     }
     html << "</div>";
     return html.str();
@@ -55,23 +64,36 @@ std::string bay(const ParkingSpot& spot, const std::string& highlightPlate, bool
 
 }  // namespace
 
-std::string lotsFragment(const std::vector<ParkingLot>& lots, const std::string& highlightPlate, bool cameraControls) {
+std::string lotsFragment(const std::vector<ParkingLot>& lots, const std::string& highlightPlate,
+                         const MapControls& controls) {
     std::ostringstream html;
     html << "<div class=\"lots\">";
     for (const ParkingLot& lot : lots) {
         const int available = lot.availableSpotsCount();
+        // A full lot (also one whose capacity was lowered, UC-08 5b) offers nothing to click.
+        const bool lotChoosable = available > 0 && std::find(controls.choosableLots.begin(),
+                                                             controls.choosableLots.end(),
+                                                             lot.id()) != controls.choosableLots.end();
         html << "<section class=\"lot\"><div class=\"lot-head\"><h3>" << esc(lot.name())
              << "</h3><span class=\"lot-free" << (available == 0 ? " full" : "") << "\">"
              << (available == 0 ? "Full" : std::to_string(available) + " free") << "</span></div><p class=\"lot-meta\">"
              << esc(toLabel(lot.zone())) << " zone, capacity " << lot.totalCapacity() << ", " << lot.occupiedCount()
              << " parked, " << lot.reservedCount() << " held</p><div class=\"bays\">";
         for (const ParkingSpot& spot : lot.spots()) {
-            html << bay(spot, highlightPlate, cameraControls);
+            html << bay(spot, highlightPlate, controls.cameraControls, lotChoosable && spot.isAvailable());
         }
         html << "</div></section>";
     }
     html << "</div>";
     return html.str();
+}
+
+std::string mapLegend(bool withChoosable) {
+    return std::string("<p class=\"legend\"><span><i></i>Free</span>") +
+           (withChoosable ? "<span><i class=\"l-choosable\"></i>Free, you can hold it</span>" : "") +
+           "<span><i class=\"l-occupied\"></i>Parked car</span>"
+           "<span><i class=\"l-reserved\"></i>Held for a driver</span><span><i class=\"l-out\"></i>Closed for "
+           "maintenance</span><span><i class=\"l-accessible\"></i>Accessible bay</span></p>";
 }
 
 std::string parkingPage(const ParkingPageModel& model) {
@@ -84,6 +106,12 @@ std::string parkingPage(const ParkingPageModel& model) {
              << esc(formatDateTime(model.route->heldUntil)) << ".</div>";
     }
 
+    // The whole map sits inside the form when the member can hold a spot, so a
+    // click on a free bay sends the chosen bay together with the chosen vehicle.
+    const bool canHold = !model.myVehicles.empty() && !model.permitZones.empty();
+    if (canHold) {
+        html << "<form method=\"post\" action=\"/parking/navigate\">";
+    }
     if (!model.myVehicles.empty()) {
         html << "<section class=\"panel\"><h2>Find me a spot</h2>";
         if (model.permitZones.empty()) {
@@ -103,23 +131,26 @@ std::string parkingPage(const ParkingPageModel& model) {
             for (const Vehicle& vehicle : model.myVehicles) {
                 vehicleOptions.emplace_back(vehicle.plateNumber(), vehicle.plateNumber() + " - " + vehicle.model());
             }
-            html << "<p>The nearest free spot in a lot your permit covers is held for you for a few minutes.</p>"
-                 << "<form method=\"post\" action=\"/parking/navigate\" class=\"inline-form\"><select name=\"lot\" "
-                    "aria-label=\"Lot\">"
-                 << selectOptions(lotOptions) << "</select><select name=\"plate\" aria-label=\"Vehicle\">"
-                 << selectOptions(vehicleOptions)
-                 << "</select><button class=\"btn\">Hold the nearest spot</button></form>";
+            html << "<p>Click a free bay with a dashed yellow outline on the map to hold it, or let the system hold "
+                    "the free bay nearest the gate. Either way it is held for your car for "
+                 << model.holdMinutes << " minutes. Choosing another bay moves the hold.</p>"
+                 << "<div class=\"inline-form\"><label for=\"plate\">Vehicle</label>"
+                 << "<select id=\"plate\" name=\"plate\">"
+                 << selectOptions(vehicleOptions) << "</select><select name=\"lot\" aria-label=\"Lot\">"
+                 << selectOptions(lotOptions) << "</select><button class=\"btn\">Hold the nearest spot</button></div>";
         }
         html << "</section>";
     }
 
+    MapControls controls;
+    controls.choosableLots = model.choosableLots;
     html << "<div data-refresh-url=\"/parking/live"
          << (model.routePlate.empty() ? "" : "?plate=" + esc(model.routePlate)) << "\">"
-         << lotsFragment(model.lots, model.routePlate, false) << "</div>"
-         << "<p class=\"legend\"><span><i></i>Free</span><span><i class=\"l-occupied\"></i>Parked car</span>"
-         << "<span><i class=\"l-reserved\"></i>Held for a driver</span><span><i class=\"l-out\"></i>Closed for "
-            "maintenance</span>"
-         << "<span><i class=\"l-accessible\"></i>Accessible bay</span></p>";
+         << lotsFragment(model.lots, model.routePlate, controls) << "</div>";
+    if (canHold) {
+        html << "</form>";
+    }
+    html << mapLegend(!model.choosableLots.empty());
     return html.str();
 }
 

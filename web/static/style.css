@@ -219,6 +219,16 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .bay form { position: absolute; inset: 0; }
 .bay button.bay-toggle { position: absolute; inset: 0; width: 100%; background: transparent; border: 0; cursor: pointer; color: transparent; }
 .bay button.bay-toggle:hover { background: rgba(255, 255, 255, 0.12); }
+/* A free bay the driver may hold: dashed yellow outline; pointing at it shows "Hold". */
+.bay.choosable { outline: 2px dashed rgba(244, 194, 13, 0.55); outline-offset: -7px; }
+.bay button.bay-pick {
+  position: absolute; inset: 0; width: 100%; background: transparent; border: 0; cursor: pointer;
+  font: inherit; font-weight: 600; font-size: 0.9375rem; color: transparent;
+  display: flex; align-items: flex-start; justify-content: center; padding-top: 1.2rem;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.bay button.bay-pick:hover, .bay button.bay-pick:focus-visible { background: rgba(244, 194, 13, 0.22); color: var(--paint); }
+.bay button.bay-pick:focus-visible { outline: 3px solid var(--paint); outline-offset: -3px; }
 
 /* Live map motion. app.js marks only the bays that changed since the last look,
  * so the map does not re-animate on every 2-second refresh:
@@ -255,6 +265,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .legend i { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 2px; vertical-align: -0.1rem; margin-right: 0.35rem; background: var(--asphalt); }
 .legend i.l-occupied { background: #dfe5ea; border: 1px solid #aab3bd; }
 .legend i.l-reserved { background: var(--paint); }
+.legend i.l-choosable { outline: 2px dashed var(--paint); outline-offset: -3px; }
 .legend i.l-out { background: repeating-linear-gradient(45deg, #9aa5b0 0 3px, var(--asphalt) 3px 6px); }
 .legend i.l-accessible { background: #2a5fbf; }
 .route { background: var(--asphalt); color: #fff; border-left: 6px solid var(--paint); padding: 0.8rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin-bottom: 1.25rem; }

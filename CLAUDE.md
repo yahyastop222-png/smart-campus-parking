@@ -33,7 +33,7 @@ The refined design must take SOLID into account. Deliverables: source code and a
 
 - C++17, CMake 3.20+. Team builds on **Windows with Visual Studio 2022** (MSVC). The code was
   developed and tested with GCC 13 and Clang 18 on Linux. First MSVC build done on
-  2026-12-18 (VS 2022 Build Tools 17.14, MSVC 19.44): zero warnings at `/W4`, 70/70 tests pass. If a
+  2026-12-18 (VS 2022 Build Tools 17.14, MSVC 19.44): zero warnings at `/W4`, 70/70 tests pass (74/74 after the spot choosing and full demo were added). If a
   Visual Studio error appears later, fix it portably (it must still build with GCC/Clang) and keep
   `/W4` clean.
 - Web interface served by the program itself (cpp-httplib), pages built by C++ view functions.
@@ -48,7 +48,7 @@ Linux / macOS / Git Bash:
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release     # configure (re-run after adding a .cpp file)
 cmake --build build --parallel                     # build
-ctest --test-dir build --output-on-failure         # all 70 tests
+ctest --test-dir build --output-on-failure         # all 74 tests
 ./build/scp_tests --gtest_filter=AcceptanceTest.*  # the 8 acceptance tests only
 ./build/smart_campus_parking --reset               # run with fresh demo data, http://localhost:8080
 ```
@@ -62,7 +62,9 @@ ctest --test-dir build -C Release --output-on-failure
 build\Release\smart_campus_parking.exe --reset
 ```
 
-Program options: `--port N`, `--reset` (deletes `data/` contents and reloads demo data).
+Program options: `--port N`, `--reset` (deletes `data/` contents and reloads demo data), `--full-demo`
+(same, plus two weeks of activity from `ShowcaseDataSeeder`), `--lan` (listen on the network for phones).
+The numbered `1 - ... .bat` to `4 - ... .bat` files in the project root start the built program with these.
 Demo password for every account: `Parking@2026` (accounts listed in `README.md`).
 
 Other checks:
@@ -92,7 +94,8 @@ src/controllers/   12 controllers derived from BaseController (Controller). Thin
 src/views/         Functions returning HTML (View). No rules.
 src/http/          Wrapper over cpp-httplib (Router, sessions, error pages).
 src/adapters/      Simulated camera/barrier/payment gateway, clocks, password hasher, file storage.
-src/app/           Application = composition root (creates and wires everything); DemoDataSeeder.
+src/app/           Application = composition root (creates and wires everything); DemoDataSeeder,
+                   ShowcaseDataSeeder (full demo data).
 src/config/        AppConfig: every adjustable number.
 src/common/        Helpers: time, strings, SHA-256, tokens, typed errors.
 web/static/        style.css, app.js, fonts, favicon.

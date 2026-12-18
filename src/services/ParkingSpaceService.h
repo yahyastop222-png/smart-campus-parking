@@ -47,6 +47,7 @@ public:
     ParkingSpaceService(ParkingLotRepository& lots, const Clock& clock, const AppConfig& config);
 
     std::vector<ParkingLot> lots() const;
+    std::vector<ParkingLot> lotsInZone(ZoneType zone) const;
     ParkingLot getLot(Id lotId) const;
     std::vector<LotAvailability> availability() const;
     int availableInZone(ZoneType zone) const;
@@ -54,7 +55,13 @@ public:
 
     /// AD-3 "Search Nearest Available Spot" then "Lock & Reserve Spot".
     /// Returns nothing when the lot is full ("None Available").
+    /// A car holds at most one spot: a hold it had in another lot is released.
     std::optional<SpotAssignment> reserveNearestSpot(Id lotId, const std::string& plate);
+
+    /// The driver picks the spot on the map instead of taking the nearest one
+    /// (team decision, 2026-12-18). Held for the same time as the nearest spot.
+    /// An earlier hold of the same car moves here. Throws NotFoundError or CapacityError.
+    SpotAssignment reserveChosenSpot(Id lotId, Id spotId, const std::string& plate);
 
     /// AD-3 "Detect Vehicle Arrival At Spot": the camera sees a car in the spot.
     OccupancyUpdate vehicleArrived(Id lotId, Id spotId);
@@ -70,6 +77,8 @@ public:
 
 private:
     static LotAvailability summarise(const ParkingLot& lot);
+    static SpotAssignment assignmentFor(const ParkingLot& lot, const ParkingSpot& spot, TimePoint now);
+    void releaseReservationsOutside(Id keptLotId, const std::string& plate);
     OccupancyUpdate applyCameraEvent(Id lotId, Id spotId, bool arrived);
 
     ParkingLotRepository& lots_;

@@ -113,15 +113,27 @@ std::string hostedVisitorsPage(const std::vector<VisitorPass>& passes, bool canS
 // ---------------------------------------------------------------------------
 // Parking map                                                 (ParkingViews.cpp)
 // ---------------------------------------------------------------------------
-/// The lots drawn as painted bays. With `cameraControls`, every bay becomes a
-/// button that simulates the parking camera seeing a car arrive or leave.
-std::string lotsFragment(const std::vector<ParkingLot>& lots, const std::string& highlightPlate, bool cameraControls);
+/// What a click on a bay does.
+struct MapControls {
+    /// Simulator: every bay is a button that simulates the parking camera seeing a car arrive or leave.
+    bool cameraControls = false;
+    /// Lots in which a free bay is a button that holds it for the driver. The
+    /// buttons send "spot=<lot id>-<spot id>" to the form the map is placed in.
+    std::vector<Id> choosableLots;
+};
+/// The lots drawn as painted bays.
+std::string lotsFragment(const std::vector<ParkingLot>& lots, const std::string& highlightPlate,
+                         const MapControls& controls);
+/// The key under the map: what each colour and pattern of bay means.
+std::string mapLegend(bool withChoosable);
 struct ParkingPageModel {
     std::vector<ParkingLot> lots;
     std::vector<Vehicle> myVehicles;      // empty unless a member is signed in
     std::vector<ZoneType> permitZones;    // zones the member has an active permit for (SD-4 getPermitZone)
+    std::vector<Id> choosableLots;        // lots in those zones: their free bays can be clicked
     std::optional<SpotAssignment> route;  // set after "Find me a spot"
     std::string routePlate;
+    int holdMinutes = 0;
 };
 std::string parkingPage(const ParkingPageModel& model);
 
@@ -135,7 +147,13 @@ struct VisitorPortalModel {
     int spacesAvailable = 0;
 };
 std::string visitorPortalPage(const VisitorPortalModel& model);
-std::string visitorPassPage(const VisitorPass& pass, const std::optional<ExitQuote>& quote);
+/// The visitor's own spot picker on the pass page. No lots when the pass can no longer be used.
+struct VisitorSpotPicker {
+    std::vector<ParkingLot> lots;  // the Visitor-zone lots
+    int holdMinutes = 0;
+};
+std::string visitorPassPage(const VisitorPass& pass, const std::optional<ExitQuote>& quote,
+                            const VisitorSpotPicker& picker);
 
 struct GatePageModel {
     std::vector<Gate> gates;

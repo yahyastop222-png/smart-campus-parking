@@ -121,7 +121,8 @@ std::string visitorPortalPage(const VisitorPortalModel& model) {
     return html.str();
 }
 
-std::string visitorPassPage(const VisitorPass& pass, const std::optional<ExitQuote>& quote) {
+std::string visitorPassPage(const VisitorPass& pass, const std::optional<ExitQuote>& quote,
+                            const VisitorSpotPicker& picker) {
     std::ostringstream html;
     html << pageHead("Your visitor pass", "Keep this page open on your phone, or save the link.")
          << "<section class=\"panel\"><div class=\"pass\">" << qrPanel(pass.qrCodeData()) << "<div><dl class=\"facts\">"
@@ -166,6 +167,31 @@ std::string visitorPassPage(const VisitorPass& pass, const std::optional<ExitQuo
             break;
     }
     html << "</div></div></section>";
+
+    // The visitor chooses where to park, like a member on the parking map. The
+    // map sits inside the form so a click on a free bay sends that bay.
+    if (!picker.lots.empty()) {
+        std::vector<std::pair<std::string, std::string>> lotOptions;
+        MapControls controls;
+        for (const ParkingLot& lot : picker.lots) {
+            lotOptions.emplace_back(std::to_string(lot.id()),
+                                    lot.name() + " (" + std::to_string(lot.availableSpotsCount()) + " free)");
+            controls.choosableLots.push_back(lot.id());
+        }
+        html << "<form method=\"post\" action=\"/visitor/passes/" << esc(pass.qrCodeData())
+             << "/spot\"><section class=\"panel\"><h2>Choose where to park</h2>"
+             << "<p>Click a free bay with a dashed yellow outline to hold it for " << plateBadge(pass.visitorPlate())
+             << ", or let us hold the free bay nearest the gate. The bay is held for " << picker.holdMinutes
+             << " minutes. Choosing another bay moves the hold.</p><div class=\"inline-form\">";
+        if (lotOptions.size() > 1) {
+            html << "<select name=\"lot\" aria-label=\"Lot\">" << selectOptions(lotOptions) << "</select>";
+        } else {
+            html << hiddenField("lot", lotOptions.front().first);
+        }
+        html << "<button class=\"btn\">Hold the nearest spot</button></div></section>"
+             << "<div data-refresh-url=\"/visitor/passes/" << esc(pass.qrCodeData()) << "/live\">"
+             << lotsFragment(picker.lots, pass.visitorPlate(), controls) << "</div></form>" << mapLegend(true);
+    }
     return html.str();
 }
 
@@ -266,7 +292,7 @@ std::string simulatorPage(const SimulatorPageModel& model) {
     html << "<section class=\"panel\"><h2>Parking cameras</h2><p>Select a bay to make the camera report that a car "
          << "arrived there, or that the parked car left. The <a href=\"/parking\">parking map</a> follows within "
             "seconds.</p>"
-         << lotsFragment(model.lots, "", true) << "</section>";
+         << lotsFragment(model.lots, "", MapControls{true, {}}) << "</section>";
 
     html << "<div class=\"columns\"><section class=\"panel\"><h2>Clock</h2><dl class=\"facts\"><dt>System time</dt><dd>"
          << esc(model.currentTime) << "</dd><dt>Offset</dt><dd>" << esc(model.offsetDescription) << "</dd></dl>"

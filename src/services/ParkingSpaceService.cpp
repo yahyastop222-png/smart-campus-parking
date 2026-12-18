@@ -64,6 +64,39 @@ int ParkingSpaceService::capacityOfZone(ZoneType zone) const {
     return total;
 }
 
+std::vector<ParkingLot> ParkingSpaceService::lotsInZone(ZoneType zone) const {
+    std::vector<ParkingLot> result;
+    for (const ParkingLot& lot : lots_.findAll()) {
+        if (lot.zone() == zone) {
+            result.push_back(lot);
+        }
+    }
+    return result;
+}
+
+SpotAssignment ParkingSpaceService::assignmentFor(const ParkingLot& lot, const ParkingSpot& spot, TimePoint now) {
+    SpotAssignment assignment;
+    assignment.lotId = lot.id();
+    assignment.spotId = spot.id();
+    assignment.spotCode = spot.spotCode();
+    assignment.directions = lot.directionsTo(spot);
+    assignment.heldUntil = spot.reservedUntil().value_or(now);
+    return assignment;
+}
+
+void ParkingSpaceService::releaseReservationsOutside(Id keptLotId, const std::string& plate) {
+    for (ParkingLot& lot : lots_.findAll()) {
+        if (lot.id() == keptLotId) {
+            continue;
+        }
+        ParkingSpot* earlier = lot.findReservationFor(plate);
+        if (earlier != nullptr) {
+            earlier->release(clock_.now());
+            lots_.save(lot);
+        }
+    }
+}
+
 std::optional<SpotAssignment> ParkingSpaceService::reserveNearestSpot(Id lotId, const std::string& plate) {
     ParkingLot lot = getLot(lotId);
     const TimePoint now = clock_.now();
@@ -77,15 +110,31 @@ std::optional<SpotAssignment> ParkingSpaceService::reserveNearestSpot(Id lotId, 
         }
         spot->reserve(plate, now + Minutes(config_.spotReservationMinutes), now);
         lots_.save(lot);
+        releaseReservationsOutside(lot.id(), plate);  // one hold per car
     }
+    return assignmentFor(lot, *spot, now);
+}
 
-    SpotAssignment assignment;
-    assignment.lotId = lot.id();
-    assignment.spotId = spot->id();
-    assignment.spotCode = spot->spotCode();
-    assignment.directions = lot.directionsTo(*spot);
-    assignment.heldUntil = spot->reservedUntil().value_or(now);
-    return assignment;
+SpotAssignment ParkingSpaceService::reserveChosenSpot(Id lotId, Id spotId, const std::string& plate) {
+    ParkingLot lot = getLot(lotId);
+    const TimePoint now = clock_.now();
+
+    // Clicking the spot the car already holds changes nothing.
+    ParkingSpot* earlier = lot.findReservationFor(plate);
+    if (earlier != nullptr && earlier->id() == spotId) {
+        return assignmentFor(lot, *earlier, now);
+    }
+    // Moving a hold inside the same lot frees the old spot first, so a lot with
+    // one place left under its capacity still lets the driver change their mind.
+    // Nothing is saved if the chosen spot turns out not to be free.
+    if (earlier != nullptr) {
+        earlier->release(now);
+    }
+    ParkingSpot& chosen = lot.spotToHold(spotId);
+    chosen.reserve(plate, now + Minutes(config_.spotReservationMinutes), now);
+    lots_.save(lot);
+    releaseReservationsOutside(lot.id(), plate);  // one hold per car
+    return assignmentFor(lot, chosen, now);
 }
 
 OccupancyUpdate ParkingSpaceService::applyCameraEvent(Id lotId, Id spotId, bool arrived) {

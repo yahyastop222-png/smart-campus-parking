@@ -5,7 +5,9 @@ order, in a browser, on a freshly reset database, and every step gave the result
 
 ## Before the demo
 
-1. Start the program with `--reset` so the demo data is clean, and open `http://localhost:8080`.
+1. Start the program with `--reset` (or double-click `2 - Start with clean demo data.bat`) so the
+   demo data is clean, and open `http://localhost:8080`. Parts 1 to 6 need the clean data; the full
+   demo data (`3 - Start with full demo data.bat`) is for Part 7.
 2. Open **three browser tabs**:
    - Tab A: the sign-in page (you will switch accounts here).
    - Tab B: **Gate**.
@@ -95,12 +97,14 @@ seconds.
 
 | Topic | Do | Say |
 |---|---|---|
+| Choosing a bay (FR5) | As `student@campus.edu` open **Parking map** and click a free bay with a dashed outline in Student Lot A; then click another one. | "The driver picks where to park; the bay is held for 10 minutes. Clicking another bay moves the hold, so one car never blocks two bays. The rule is in `ParkingLot::spotToHold` and `ParkingSpaceService::reserveChosenSpot`, not in the page." |
+| A busy campus | Stop the program and start **3 - Start with full demo data**. Show **Reports**, **Access logs**, **Appeals** and the parking map as the admin; sign in as `nour@campus.edu` to show a suspended permit. | "Two weeks of activity, created by calling the same services the pages call, so every number on these pages went through the real rules." |
 | Offline gate (NFR3) | Tab C: **Cut the link** for Gate 1. Tab B: send `ABC1234` (granted from the backup list), then `NOP999` (denied). Restore. | "Each gate keeps a list of permitted plates for outages." |
 | Barrier fault (UC-03 5a) | Tab C: **Break** Gate 1's barrier. Send a car. As the officer: *Manual gate override*. Repair. | "Security is alerted and can open the gate by hand; it is audited." |
 | Cash and refunds (UC-09) | As `faculty@campus.edu` request a Staff annual permit (EGP 4,000), **I will pay in cash**. As `finance@campus.edu`: **Cash received**; then refund part of a payment under **Payments and refunds**. | "Cash is a second payment processor. Refunds are partial or full and can never exceed what was paid." |
 | Role protection | As the finance officer type `/admin` in the address bar. | "Every page checks the role: 403 Not allowed." |
 | Data persists | Stop and restart the program; sign in again. | "Everything is in the SQLite file." |
-| Tests | Run `scp_tests` in Visual Studio. | "70 tests, including all eight acceptance tests, in about a second." |
+| Tests | Run `scp_tests` in Visual Studio. | "74 tests, including all eight acceptance tests, in about a second." |
 
 ## Closing sentence
 

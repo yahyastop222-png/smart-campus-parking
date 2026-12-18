@@ -53,7 +53,7 @@ one on the **Gate** / **Cameras, clock and devices** screens.
 | [MT-25](#mt-25) | US-12 | Pass |
 | [MT-26](#mt-26) | Phase 1 constraint: 30-day purge | Pass |
 
-Automated counterpart: 70 GoogleTest tests, all passing (output at the end of this file).
+Automated counterpart: 74 GoogleTest tests, all passing (output at the end of this file).
 
 ## MT-01
 
@@ -424,11 +424,10 @@ Command: `scp_tests --gtest_filter=AcceptanceTest.*` (times removed)
 Command: `scp_tests --gtest_brief=1` (the whole suite)
 
 ```
-[==========] 70 tests from 17 test suites ran. (1045 ms total)
-[  PASSED  ] 70 tests.
+[==========] 74 tests from 18 test suites ran. (279 ms total, Windows, Visual Studio 2022 build)
+[  PASSED  ] 74 tests.
 ```
 
-The same suite passes when built with Clang 18. A Windows build made with a cross-compiler
-(not Visual Studio) compiles and links, but could not be run in the environment where the project was
-prepared, so the first Visual Studio build and test run is the team's to do; the GitHub workflow
-(`.github/workflows/build.yml`) repeats it on every push.
+The output above is from a Visual Studio 2022 build on Windows. The same suite passes when built
+with GCC 13 and Clang 18 on Linux, and the GitHub workflow (`.github/workflows/build.yml`) repeats it
+on Windows and Ubuntu on every push.

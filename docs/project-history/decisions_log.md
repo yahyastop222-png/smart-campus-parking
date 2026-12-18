@@ -84,11 +84,29 @@ Added for working in Claude Code:
 
 ## 6. Next steps for the team
 
-1. Build in Visual Studio 2022 and run `scp_tests`. Fix any MSVC-only errors (Claude Code can help;
-   paste the error lines).
-2. Create the GitHub repository and push (`docs/github_setup.md`); confirm the Actions run is green
-   on Windows and Linux.
+1. ~~Build in Visual Studio 2022 and run `scp_tests`.~~ Done on 18 December 2026: no warnings,
+   70/70 tests pass.
+2. ~~Create the GitHub repository and push.~~ Done; the first Actions run passed on Windows and
+   Ubuntu.
 3. Decide on the two unconfirmed values in section 2.
 4. Repeat the manual test cases on Windows and add your own screenshots to `docs/manual_testing.md`.
 5. Each member studies their area from `docs/discussion_guide.md` section 12 and rehearses
    `docs/demo_script.md`.
+
+## 7. Additions after hand-over (18 December 2026)
+
+Asked for by the team after the first GitHub push; each one was built with Claude Code, tested and
+reviewed before it was committed.
+
+| Addition | What the team decided | Where |
+|---|---|---|
+| Page animations | Visual only: no rule changes; switched off when the computer asks for reduced motion | `web/static/style.css`, `web/static/app.js` |
+| Drivers choose their bay | Members **and** visitors can click a free bay on the map or keep using "Hold the nearest spot" (both kept). Choosing another bay **moves** the hold: one hold per car. Members choose only in the zones of their running permits, visitors only in the visitor lot. | `ParkingSpaceService::reserveChosenSpot`, `VisitorPassService::holdChosenSpot`, `ParkingLot::spotToHold`; design_decisions.md Part 3 |
+| Full demo data | Two demo versions: clean (`--reset`) and full (`--full-demo`, two weeks of activity played through the real services, so every page has something to show) | `src/app/ShowcaseDataSeeder.cpp`; README "Full demo data" |
+| Start files | Four numbered files at the top of the project folder start the program with a double-click (keep the data, clean demo, full demo, phones on the same Wi-Fi) | `1 - ...bat` to `4 - ...bat`; README "Start it with a double-click" |
+| Phones | `--lan` lets a phone on the same Wi-Fi open the pages; without it the program accepts connections from this computer only | `src/main.cpp` |
+
+Tests after these additions: 74 of 74 pass (new: `ParkingLotTest.DriverCanChooseOnlyAFreeSpotUnderCapacity`,
+`UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar`,
+`UC05_VisitorChoosesASpotInTheVisitorLotWhileThePassIsValid`,
+`ShowcaseDataTest.FullDemoRunsThroughTheRulesAndCoversEveryState`).

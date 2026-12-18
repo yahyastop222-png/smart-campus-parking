@@ -69,9 +69,9 @@ discussion.
 | | |
 |---|---|
 | The conflict | STD-2 draws Available to Reserved to Occupied. AT-06 has a camera see a car take a free space with no reservation. |
-| Decision | Both paths exist. "Navigate me" reserves the nearest spot for 10 minutes (Available to Reserved); a camera arrival event may also move a spot straight from Available to Occupied. |
-| In the code | `ParkingSpot::reserve`, `occupy`; `ParkingSpaceService::reserveNearestSpot`, `vehicleArrived`, `releaseExpiredReservations` |
-| Tests | `AT06_RealTimeParkingSpaceTracking`, `FollowsStd2`, `MaintenanceReleasesExpiredReservationsAndExpiresUnusedPasses` |
+| Decision | Both paths exist. A driver can hold a spot for 10 minutes (Available to Reserved), either the nearest one ("Hold the nearest spot") or one they click on the map; a camera arrival event may also move a spot straight from Available to Occupied. |
+| In the code | `ParkingSpot::reserve`, `occupy`; `ParkingSpaceService::reserveNearestSpot`, `reserveChosenSpot`, `vehicleArrived`, `releaseExpiredReservations` |
+| Tests | `AT06_RealTimeParkingSpaceTracking`, `FollowsStd2`, `MaintenanceReleasesExpiredReservationsAndExpiresUnusedPasses`, `UC03_DriverChoosesAFreeSpotAndKeepsOneHoldPerCar` |
 
 ## Part 2. Values that Phase 1 and 2 left open
 
@@ -99,6 +99,7 @@ approved them before the build, except the one marked "not confirmed".
 |---|---|---|
 | Vehicle colour or model does not match the registered one (FR1) | Entry is allowed and Security is alerted | A wrong colour reading in bad light should not strand a permit holder; a cloned plate still gets noticed. |
 | Where occupancy comes from (FR5) | From the bay cameras, not from counting cars at the gate. A granted entry only **holds** a suggested spot for 10 minutes (Reserved); the spot becomes Occupied when the camera reports a car in the bay, and the hold is released if no car arrives. | This is how Phase 1 describes PST, and it keeps the map correct when a driver ignores the suggested spot. In a demo, remember to select the bay in the simulator if you want the car to stay on the map. |
+| Choosing a bay (FR5, added after the build at the team's request) | Members and visitors can click a free bay on the map or ask for the nearest one. Members choose only in the zones of their running permits, visitors only in the visitor lot while the pass can be used. One hold per car: choosing another bay moves the hold. A full lot or a bay that is no longer free is refused with a message. | Drivers know where they want to park (near their building); the nearest-spot button stays for those who do not care. Moving the hold instead of stacking holds stops one car from blocking several bays. |
 | Offline gate (NFR3) | Entry by the gate's stored allow-list only; QR codes cannot be checked offline; exits are never blocked | The allow-list is all the gate has without the server. Trapping cars inside during an outage is worse than letting one leave. |
 | Lot capacity lowered below the number of cars inside (UC-08 flow 5b) | The change is saved with a warning; nobody is removed; new entries are refused until enough cars leave | Follows the use case text. |
 | Removing a vehicle | Refused while it is the only vehicle on a running permit | A permit must always cover at least one vehicle. |

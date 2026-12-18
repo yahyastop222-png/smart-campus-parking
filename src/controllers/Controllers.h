@@ -127,6 +127,9 @@ private:
 
     http::Response renderMap(http::RequestContext& context, const std::optional<SpotAssignment>& route,
                              const std::string& routePlate);
+    std::vector<ZoneType> activePermitZones(const http::RequestContext& context);
+    /// The lots in the given zones: their free bays can be clicked to hold them.
+    static std::vector<Id> choosableLots(const std::vector<ParkingLot>& lots, const std::vector<ZoneType>& zones);
 };
 
 /// UC-05 Request Visitor Pass (public: no sign-in).
@@ -139,6 +142,10 @@ private:
     http::Response portal(http::RequestContext& context);
     http::Response requestPass(http::RequestContext& context);
     http::Response showPass(http::RequestContext& context);
+    http::Response holdSpot(http::RequestContext& context);
+    http::Response liveMap(http::RequestContext& context);
+
+    VisitorPass passFromPath(const http::RequestContext& context);
 };
 
 /// UC-03 and UC-06: the simulated gate hardware talking to GIVIAS.

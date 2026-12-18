@@ -135,6 +135,7 @@ classDiagram
         -int totalCapacity
         +availableSpotsCount() int
         +findClosestEmptySpot() ParkingSpot
+        +spotToHold(spotId) ParkingSpot
         +changeCapacity(newCapacity)
         +directionsTo(spot) string
     }
@@ -294,10 +295,12 @@ classDiagram
         +recordEntry(pass, gate)
         +quoteExit(pass) ExitQuote
         +completeExit(pass)
+        +holdChosenSpot(pass, lot, spot) SpotAssignment
     }
     class ParkingSpaceService {
         +availability() list
         +reserveNearestSpot(zone, plate) ParkingSpot
+        +reserveChosenSpot(lot, spot, plate) SpotAssignment
         +vehicleArrived(lot, plate) OccupancyUpdate
         +vehicleDeparted(lot, plate) OccupancyUpdate
         +releaseExpiredReservations()

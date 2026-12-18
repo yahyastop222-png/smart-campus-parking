@@ -4,9 +4,11 @@
 // (all simulated in the prototype), builds the Application (model layer),
 // creates the controllers and views' web server, and starts serving pages.
 //
-// Usage:  smart_campus_parking [--port 8080] [--reset]
-//   --port N   listen on another port (default 8080)
-//   --reset    delete all stored data and load the demo data again
+// Usage:  smart_campus_parking [--port 8080] [--reset | --full-demo] [--lan]
+//   --port N      listen on another port (default 8080)
+//   --reset       delete all stored data and load the clean demo data again
+//   --full-demo   delete all stored data and load the demo data plus two weeks of campus activity
+//   --lan         also accept phones and laptops on the same Wi-Fi (default: this computer only)
 
 #include <chrono>
 #include <cstdlib>
@@ -23,6 +25,7 @@
 #include "adapters/SimulatedDevices.h"
 #include "app/Application.h"
 #include "app/DemoDataSeeder.h"
+#include "app/ShowcaseDataSeeder.h"
 #include "controllers/Controllers.h"
 #include "http/HttpServer.h"
 #include "views/Layout.h"
@@ -43,6 +46,9 @@ const std::chrono::seconds kHousekeepingInterval{60};
 struct Options {
     int port = kDefaultPort;
     bool reset = false;
+    bool fullDemo = false;
+    // No HTTPS in the prototype (README, known limits), so other devices are let in only when asked for.
+    bool lan = false;
 };
 
 Options parseOptions(int argc, char** argv) {
@@ -51,10 +57,14 @@ Options parseOptions(int argc, char** argv) {
         const std::string argument = argv[i];
         if (argument == "--reset") {
             options.reset = true;
+        } else if (argument == "--full-demo") {
+            options.fullDemo = true;
+        } else if (argument == "--lan") {
+            options.lan = true;
         } else if (argument == "--port" && i + 1 < argc) {
             options.port = std::atoi(argv[++i]);
         } else {
-            std::cout << "Usage: smart_campus_parking [--port 8080] [--reset]\n";
+            std::cout << "Usage: smart_campus_parking [--port 8080] [--reset | --full-demo] [--lan]\n";
             std::exit(argument == "--help" ? 0 : 1);
         }
     }
@@ -109,7 +119,7 @@ int main(int argc, char** argv) {
         Application app((dataFolder / "parking.db").string(),
                         ExternalSystems{clock, paymentGateway, plateRecognizer, barrier, passwordHasher});
 
-        if (options.reset) {
+        if (options.reset || options.fullDemo) {
             clearAllData(app.database());
             std::cout << "All stored data was deleted.\n";
         }
@@ -117,7 +127,15 @@ int main(int argc, char** argv) {
         if (savedOffset.has_value()) {
             clock.setOffset(std::chrono::seconds(std::atoll(savedOffset->c_str())));
         }
-        if (DemoDataSeeder(app).seedIfEmpty()) {
+        if (options.fullDemo) {
+            // The seeder lives two weeks of campus activity by moving this clock, then comes back to now.
+            ShowcaseDataSeeder(app, [&clock](TimePoint time) {
+                const auto offset = time - std::chrono::system_clock::now();
+                clock.setOffset(std::chrono::duration_cast<std::chrono::seconds>(offset));
+            }).seed();
+            clock.reset();
+            std::cout << "The full demo data was loaded: demo accounts plus two weeks of campus activity.\n";
+        } else if (DemoDataSeeder(app).seedIfEmpty()) {
             std::cout << "The database was empty, so the demo data was loaded.\n";
         }
         app.allowLists().syncAllowLists();
@@ -169,11 +187,14 @@ int main(int argc, char** argv) {
         std::cout << "\nSmart Campus Parking is running.\n"
                   << "  Open this address in your browser:  http://localhost:" << options.port << "\n"
                   << "  Data is stored in:                  " << (dataFolder / "parking.db").string() << "\n"
-                  << "  Demo password for every account:    " << DemoDataSeeder::kDemoPassword << "\n"
-                  << "  Press Ctrl+C in this window to stop.\n"
-                  << std::endl;
+                  << "  Demo password for every account:    " << DemoDataSeeder::kDemoPassword << "\n";
+        if (options.lan) {
+            std::cout << "  Phones on the same Wi-Fi:            http://<this computer's IPv4 address>:" << options.port
+                      << "  (run ipconfig to see it; allow the program if Windows Firewall asks)\n";
+        }
+        std::cout << "  Press Ctrl+C in this window to stop.\n" << std::endl;
 
-        if (!server.listen("127.0.0.1", options.port)) {
+        if (!server.listen(options.lan ? "0.0.0.0" : "127.0.0.1", options.port)) {
             std::cerr << "Could not open port " << options.port
                       << ". Another program may be using it; try:  smart_campus_parking --port 8081\n";
             return 1;

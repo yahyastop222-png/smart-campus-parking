@@ -109,6 +109,7 @@ classDiagram
         -int totalCapacity
         +availableSpotsCount() int
         +findClosestEmptySpot() ParkingSpot
+        +spotToHold(spotId) ParkingSpot
         +changeCapacity(newCapacity)
         +directionsTo(spot) string
     }

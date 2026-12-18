@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <cstddef>
+
 #include "common/Errors.h"
 #include "common/Sha256.h"
 #include "common/StringUtil.h"
@@ -330,6 +332,21 @@ TEST(ParkingLotTest, CapacityBelowOccupancyBlocksNewEntriesWithoutRemovingCars) 
     lot.changeCapacity(6, kNow);
     EXPECT_EQ(lot.spots().size(), 6U) << "growing the lot adds spots";
     EXPECT_THROW(lot.changeCapacity(-1, kNow), ValidationError);
+}
+
+TEST(ParkingLotTest, DriverCanChooseOnlyAFreeSpotUnderCapacity) {
+    ParkingLot lot = ParkingLot::createWithSpots("A", "Lot A", ZoneType::Student, 3, kNow);
+    for (int index = 0; index < 3; ++index) {
+        lot.spotAt(static_cast<std::size_t>(index)).assignIds(index + 1, 1);
+    }
+    EXPECT_EQ(lot.spotToHold(3).spotCode(), "A-03") << "any free spot, not only the closest";
+
+    lot.spotAt(0).occupy(kNow);
+    EXPECT_THROW(lot.spotToHold(1), CapacityError) << "an occupied spot";
+    EXPECT_THROW(lot.spotToHold(99), NotFoundError);
+
+    lot.changeCapacity(1, kNow);  // UC-08 5b: the one parked car already fills the lowered capacity
+    EXPECT_THROW(lot.spotToHold(2), CapacityError) << "free paint, but no room under the capacity";
 }
 
 // ---------------------------------------------------------------------------
