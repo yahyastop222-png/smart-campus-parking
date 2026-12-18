@@ -61,13 +61,13 @@ small, .small { font-size: 0.875rem; }
 /* ---------- Frame: asphalt side strip + content ---------- */
 .frame { display: grid; grid-template-columns: 15.5rem 1fr; min-height: 100vh; }
 .side {
-  background: var(--asphalt);
+  /* a dashed yellow lane line painted down the edge (it moves: see "lane-move" below) */
+  background:
+    repeating-linear-gradient(to bottom, var(--paint) 0 28px, transparent 28px 46px) right 0 top 0 / 4px 46px repeat-y,
+    var(--asphalt);
   color: #e9edf1;
-  padding: 1.25rem 0 1.5rem;
+  padding: 1.25rem 4px 1.5rem 0;
   position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
-  /* a dashed yellow lane line painted down the edge */
-  border-right: 4px solid transparent;
-  border-image: repeating-linear-gradient(to bottom, var(--paint) 0 28px, transparent 28px 46px) 4;
 }
 .brand { display: flex; align-items: center; gap: 0.7rem; padding: 0 1.25rem 1.1rem; text-decoration: none; color: inherit; }
 .brand-sign {
@@ -277,7 +277,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
   transform-origin: left center; transform: rotate(0deg);
 }
 .barrier.open .arm { animation: raise 0.9s ease-out forwards; }
-@keyframes raise { from { transform: rotate(0deg); } to { transform: rotate(-72deg); } }
+@keyframes raise { from { transform: rotate(0deg); } 75% { transform: rotate(-78deg); } to { transform: rotate(-72deg); } }
 .barrier .state { position: absolute; right: 0; bottom: 0.5rem; color: #b6c0ca; font-size: 0.875rem; }
 .alert-list { list-style: none; margin: 0; padding: 0; }
 .alert-list li { border-left: 5px solid var(--stop); background: var(--stop-tint); padding: 0.55rem 0.8rem; margin-bottom: 0.5rem; border-radius: 0 var(--radius) var(--radius) 0; }
@@ -360,10 +360,118 @@ a.figure, .nav a { transition: background-color 0.15s ease, color 0.15s ease; }
 .bars div { transform-origin: bottom; animation: bar-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 @keyframes bar-grow { from { transform: scaleY(0); } to { transform: none; } }
 
+/* The lane line down the side strip moves, like road markings passing under a car. */
+.side { animation: lane-move 1.6s linear infinite; }
+@keyframes lane-move { to { background-position: right 0 top 46px, 0 0; } }
+
+/* The blue "P" sign flips into place on every page and tilts when pointed at. */
+.brand-sign { animation: sign-flip 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s backwards; transition: transform 0.25s ease; }
+.brand:hover .brand-sign { transform: rotate(-10deg) scale(1.08); }
+@keyframes sign-flip { from { opacity: 0; transform: perspective(20rem) rotateY(-120deg); } to { opacity: 1; transform: none; } }
+
+/* Menu: the current page's yellow marker slides in; other links nudge right when pointed at. */
+.nav a span { display: inline-block; transition: transform 0.2s ease; }
+.nav a:hover span { transform: translateX(0.3rem); }
+.nav a.current { animation: lane-in 0.6s ease-out both; }
+@keyframes lane-in { from { border-left-color: transparent; background-color: transparent; } }
+
+/* The unread-notifications badge pops in and sends out a few yellow rings. */
+.count { animation: badge-pop 0.5s cubic-bezier(0.2, 0.8, 0.3, 1.6) 0.4s backwards, badge-ring 1.6s ease-out 1s 3; }
+@keyframes badge-pop { from { transform: scale(0); } }
+@keyframes badge-ring {
+  from { box-shadow: 0 0 0 0 rgba(244, 194, 13, 0.75); }
+  to { box-shadow: 0 0 0 0.55rem rgba(244, 194, 13, 0); }
+}
+
+/* Sign-in page: a strip of road above the form with a car driving along it. */
+.signin { position: relative; overflow: hidden; }
+.signin::before {
+  content: ""; grid-column: 1 / -1; height: 4.5rem; border-radius: var(--radius);
+  background:
+    repeating-linear-gradient(90deg, var(--paint) 0 2.5rem, transparent 2.5rem 4.5rem) 0 50% / 100% 4px no-repeat,
+    var(--asphalt);
+}
+.signin::after {
+  content: ""; position: absolute; top: 2.65rem; left: -5rem; width: 4.2rem; height: 1.5rem;
+  border-radius: 0.4rem 0.75rem 0.75rem 0.4rem;
+  background:
+    linear-gradient(rgba(20, 26, 32, 0.6), rgba(20, 26, 32, 0.6)) 72% 50% / 0.8rem 72% no-repeat,
+    linear-gradient(rgba(20, 26, 32, 0.45), rgba(20, 26, 32, 0.45)) 16% 50% / 0.55rem 66% no-repeat,
+    var(--sign);
+  animation: cross-road 6s linear infinite;
+}
+@keyframes cross-road { from { left: -5rem; } to { left: 100%; } }
+
+/* Table rows slide in one after another (app.js staggers them). */
+tbody tr { animation: row-in 0.4s ease-out both; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-0.6rem); } to { opacity: 1; transform: none; } }
+
+/* Status chips pop; a bad one (unpaid, overdue, denied) pulses red a few times. */
+.chip { animation: chip-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.5) 0.3s backwards; }
+.chip.bad { animation: chip-pop 0.4s cubic-bezier(0.2, 0.8, 0.3, 1.5) 0.3s backwards, chip-alarm 1.2s ease-out 0.8s 3; }
+@keyframes chip-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes chip-alarm {
+  from { box-shadow: 0 0 0 0 rgba(194, 54, 43, 0.6); }
+  to { box-shadow: 0 0 0 0.45rem rgba(194, 54, 43, 0); }
+}
+
+/* Number plates flip down like a sign being turned over. */
+.plate { animation: plate-flip 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards; }
+@keyframes plate-flip { from { opacity: 0; transform: perspective(12rem) rotateX(-90deg); } to { opacity: 1; transform: none; } }
+
+/* A permit or visitor pass QR code: a green scanner line sweeps over it three times. */
+.qr { position: relative; overflow: hidden; }
+.qr:has(> svg)::after {
+  content: ""; position: absolute; left: 0.4rem; right: 0.4rem; top: 0.6rem; height: 3px; border-radius: 2px;
+  background: #2bd47f; box-shadow: 0 0 0.7rem 0.15rem rgba(43, 212, 127, 0.6); pointer-events: none;
+  animation: qr-scan 2.2s ease-in-out 0.6s 3 both;
+}
+@keyframes qr-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  10%, 90% { opacity: 1; }
+  50% { transform: translateY(11.5rem); }
+  100% { transform: translateY(0); opacity: 0; }
+}
+
+/* Gate: a lamp on the barrier post. Red when closed (blinks after a refusal),
+ * green when raised, amber and slowly blinking while the gate waits. */
+.barrier .post::before {
+  content: ""; position: absolute; top: 0.4rem; left: 50%; width: 0.8rem; height: 0.8rem; margin-left: -0.4rem;
+  border-radius: 50%; background: #e0473b; box-shadow: 0 0 0.6rem #ff5a4d;
+}
+.barrier.open .post::before { background: #3ddc84; box-shadow: 0 0 0.8rem #3ddc84; }
+.display.waiting + .barrier .post::before { background: var(--paint); box-shadow: 0 0 0.7rem var(--paint); animation: lamp-blink 1.4s steps(1) infinite; }
+.display.denied + .barrier .post::before { animation: lamp-blink 0.4s steps(1) 8; }
+.display.denied + .barrier .arm { animation: arm-jiggle 0.35s ease-in-out 0.2s 3; }
+@keyframes lamp-blink { 50% { background: #3a2a1a; box-shadow: none; } }
+@keyframes arm-jiggle { 50% { transform: rotate(-7deg); } }
+
+/* The free-spaces figure of a full lot blinks red. */
+.lot-free.full { animation: full-blink 1s ease-in-out 3; }
+@keyframes full-blink { 50% { opacity: 0.25; } }
+
+/* Security alerts slide in from the right, newest first. */
+.alert-list li { animation: alert-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.alert-list li:nth-child(2) { animation-delay: 0.08s; }
+.alert-list li:nth-child(n+3) { animation-delay: 0.16s; }
+@keyframes alert-in { from { opacity: 0; transform: translateX(1.5rem); } to { opacity: 1; transform: none; } }
+
+/* Figures: the number lifts when its link is pointed at. */
+.figure b { transition: transform 0.2s ease, color 0.2s ease; }
+a.figure:hover b { transform: translateY(-3px); color: var(--sign); }
+
+/* Leaving a page: a yellow progress line runs across the top while the next page loads (app.js adds .leaving). */
+html.leaving body::before {
+  content: ""; position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 4px;
+  background: var(--paint); transform-origin: left; animation: leaving 1.5s cubic-bezier(0.1, 0.7, 0.2, 1) both;
+}
+html.leaving .main { opacity: 0.55; transition: opacity 0.25s ease 0.1s; }
+@keyframes leaving { from { transform: scaleX(0); } to { transform: scaleX(0.9); } }
+
 /* ---------- Small screens ---------- */
 @media (max-width: 60rem) {
   .frame { grid-template-columns: 1fr; }
-  .side { position: static; height: auto; border-right: 0; border-bottom: 4px solid var(--paint); border-image: none; }
+  .side { position: static; height: auto; padding-right: 0; background: var(--asphalt); animation: none; border-bottom: 4px solid var(--paint); }
   .nav { display: flex; flex-wrap: wrap; }
   .nav a { border-left: 0; border-bottom: 3px solid transparent; padding: 0.4rem 0.9rem; }
   .nav a.current { border-bottom-color: var(--paint); }
@@ -380,4 +488,9 @@ a.figure, .nav a { transition: background-color 0.15s ease, color 0.15s ease; }
   .barrier.open::after { display: none; }
   .btn, a.figure, .nav a { transition: none; }
   .btn:active { transform: none; }
+  .side, .brand-sign, .nav a.current, .count, tbody tr, .chip, .chip.bad, .plate, .lot-free.full, .alert-list li { animation: none; }
+  .barrier .post::before, .display.denied + .barrier .arm { animation: none; }
+  .signin::after, .qr:has(> svg)::after, html.leaving body::before { display: none; }
+  .brand-sign, .nav a span, .figure b { transition: none; }
+  .brand:hover .brand-sign, .nav a:hover span, a.figure:hover b { transform: none; }
 }

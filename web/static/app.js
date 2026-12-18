@@ -17,6 +17,11 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var snapshotKey = "scp-map:" + window.location.pathname;
 
+  // Live areas (see the end of this file). Their HTML as the server sent it is
+  // kept before any animation class is added, to recognise an unchanged answer.
+  var liveAreas = document.querySelectorAll("[data-refresh-url]");
+  var servedHtml = Array.prototype.map.call(liveAreas, function (area) { return area.innerHTML; });
+
   function lotName(element) {
     var lot = element.closest(".lot");
     var heading = lot ? lot.querySelector("h3") : null;
@@ -103,23 +108,37 @@
   var COUNT_UP_MS = 700;
   var COUNT_UP_GRACE_MS = 200;
   var BAR_STAGGER_MS = 25;
+  var ROW_STAGGER_MS = 40;
+  var ROW_MAX_DELAY_MS = 600;
+
+  // "4,000" -> 4000; the text is shown again with the same separators and decimals.
+  function formatAmount(value, decimals) {
+    var parts = value.toFixed(decimals).split(".");
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return parts.join(".");
+  }
+
   if (!reduceMotion) {
-    // Whole numbers on the overview figures count up from zero. Money and times
-    // ("EGP 120.00", "14:00") are left as they are.
+    // Figures count up from zero: whole numbers ("12") and money ("EGP 4,000.00").
+    // Times ("14:00") and other text are left as they are.
     document.querySelectorAll(".figure b").forEach(function (figure) {
       var text = figure.textContent.trim();
-      if (!/^\d+$/.test(text) || text === "0") { return; }
-      var target = parseInt(text, 10);
+      var match = /^(EGP )?([\d,]+)(\.\d+)?$/.exec(text);
+      if (!match) { return; }
+      var prefix = match[1] || "";
+      var decimals = match[3] ? match[3].length - 1 : 0;
+      var target = parseFloat(match[2].replace(/,/g, "") + (match[3] || ""));
+      if (!(target > 0)) { return; }
       var start = null;
       var finished = false;
       var step = function (now) {
         if (finished) { return; }
         if (start === null) { start = now; }
         var progress = Math.min((now - start) / COUNT_UP_MS, 1);
-        figure.textContent = String(Math.round(target * (1 - Math.pow(1 - progress, 3))));
-        if (progress < 1) { window.requestAnimationFrame(step); } else { finished = true; }
+        figure.textContent = prefix + formatAmount(target * (1 - Math.pow(1 - progress, 3)), decimals);
+        if (progress < 1) { window.requestAnimationFrame(step); } else { finished = true; figure.textContent = text; }
       };
-      figure.textContent = "0";
+      figure.textContent = prefix + formatAmount(0, decimals);
       window.requestAnimationFrame(step);
       // Safety net: a tab opened in the background gets no animation frames, but
       // the real number must still be there when someone looks.
@@ -130,14 +149,39 @@
     document.querySelectorAll(".bars > div").forEach(function (bar, index) {
       bar.style.animationDelay = index * BAR_STAGGER_MS + "ms";
     });
+
+    // Table rows slide in one after another, each table on its own.
+    document.querySelectorAll("tbody").forEach(function (body) {
+      Array.prototype.forEach.call(body.rows, function (row, index) {
+        row.style.animationDelay = Math.min(index * ROW_STAGGER_MS, ROW_MAX_DELAY_MS) + "ms";
+      });
+    });
   }
+
+  // Leaving the page: style.css draws a yellow progress line while the next page
+  // loads. Not for new tabs, in-page anchors or the CSV download (the page stays).
+  var LEAVING_TIMEOUT_MS = 5000;
+  function markLeaving() {
+    if (reduceMotion) { return; }
+    document.documentElement.classList.add("leaving");
+    setTimeout(function () { document.documentElement.classList.remove("leaving"); }, LEAVING_TIMEOUT_MS);
+  }
+  // The back button can show this page again from the browser's memory.
+  window.addEventListener("pageshow", function () { document.documentElement.classList.remove("leaving"); });
+  document.addEventListener("click", function (event) {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) { return; }
+    var link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (!link || link.target || link.hasAttribute("download") || link.origin !== window.location.origin) { return; }
+    if (/\.csv$/.test(link.pathname)) { return; }
+    if (link.pathname === window.location.pathname && link.search === window.location.search && link.hash) { return; }
+    markLeaving();
+  });
 
   // Live areas: any element with data-refresh-url is re-fetched every 2 seconds.
   // This is how the parking map shows a change within the 3 seconds of NFR1.
   // The area is redrawn only when the server's answer differs from the last one,
   // so running animations and hover states are not reset for nothing.
   var REFRESH_INTERVAL_MS = 2000;
-  var liveAreas = document.querySelectorAll("[data-refresh-url]");
   if (liveAreas.length > 0) {
     var lastAnswers = [];
     setInterval(function () {
@@ -146,7 +190,14 @@
           .then(function (response) { return response.ok ? response.text() : null; })
           .then(function (html) {
             if (html === null || html === lastAnswers[index]) { return; }
+            var firstAnswer = lastAnswers[index] === undefined;
             lastAnswers[index] = html;
+            if (firstAnswer) {
+              // Same as what the page was served with: keep the running animations.
+              var probe = document.createElement("div");
+              probe.innerHTML = html;
+              if (probe.innerHTML === servedHtml[index]) { return; }
+            }
             var before = readMap();
             area.innerHTML = html;
             animateChanges(before);
@@ -186,5 +237,6 @@
     if (form instanceof HTMLFormElement && form.hasAttribute("data-confirm")) {
       if (!window.confirm(form.getAttribute("data-confirm"))) { event.preventDefault(); }
     }
+    if (!event.defaultPrevented) { markLeaving(); }
   });
 })();
